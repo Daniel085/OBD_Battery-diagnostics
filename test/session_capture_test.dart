@@ -7,7 +7,9 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:obd_battery_diagnostics/app/app_controller.dart';
 import 'package:obd_battery_diagnostics/app/capture_store.dart';
 import 'package:obd_battery_diagnostics/app/signal_set_repository.dart';
@@ -17,6 +19,7 @@ import 'package:obd_battery_diagnostics/tools/signal_check.dart';
 import 'package:obd_battery_diagnostics/transport/data_source.dart';
 import 'package:obd_battery_diagnostics/transport/recording_source.dart';
 import 'package:obd_battery_diagnostics/transport/simulated_source.dart';
+import 'package:obd_battery_diagnostics/ui/capture_note.dart';
 
 class _Truck extends ReplaySource {
   _Truck() : super(_script());
@@ -242,6 +245,65 @@ void main() {
       expect(text,
           contains(RegExp(r'# \d\d:\d\d:\d\d\.\d\d\d signal check started')));
       expect(text, contains('saved $name'));
+    });
+
+    testWidgets('the Note button marks an event in the recording',
+        (tester) async {
+      Future<void> pumpNote() => tester.pumpWidget(
+            ChangeNotifierProvider<AppController>.value(
+              value: controller,
+              child: const MaterialApp(
+                  home: Scaffold(floatingActionButton: CaptureNoteButton())),
+            ),
+          );
+
+      // Not recording yet: no button.
+      await pumpNote();
+      expect(find.text('Note'), findsNothing);
+
+      await tester.runAsync(() => controller.connectWithSource(_Truck(), hybrid));
+      await tester.pump();
+      expect(find.text('Note'), findsOneWidget);
+
+      // A quick event goes in with one more tap.
+      await tester.tap(find.text('Note'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DC plug-in'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('DC plug-in'), findsOneWidget); // snackbar
+
+      // So does typed text; an empty line adds nothing and keeps the sheet.
+      await tester.tap(find.text('Note'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add note'));
+      await tester.pumpAndSettle();
+      expect(find.text('Or type a note'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), ' 434F hot?\n');
+      await tester.tap(find.byTooltip('Add note'));
+      await tester.pumpAndSettle();
+      expect(find.text('Or type a note'), findsNothing);
+
+      final text = await tester.runAsync(() async {
+        await controller.disconnect();
+        return session();
+      });
+      expect(text,
+          contains(RegExp(r'^# \d\d:\d\d:\d\d\.\d\d\d note: DC plug-in$',
+              multiLine: true)));
+      expect(text,
+          contains(RegExp(r'^# \d\d:\d\d:\d\d\.\d\d\d note: 434F hot\?$',
+              multiLine: true)));
+      // Notes are skipped when the recording is read back as exchanges.
+      expect(Recording.parse(text!).any((e) => e.command.contains('note')),
+          isFalse);
+    });
+
+    test('a note can carry the time it happened', () async {
+      await controller.connectWithSource(_Truck(), hybrid);
+      controller.captureNote('note: Highway',
+          at: DateTime(2026, 11, 26, 15, 12, 17, 5));
+      await controller.disconnect();
+      expect(await session(), contains('# 15:12:17.005 note: Highway\n'));
     });
 
     test('a demo session leaves nothing behind', () async {

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app/app_controller.dart';
 import '../engine/signal_set.dart';
 import '../tools/signal_check.dart';
+import 'share_sheet.dart';
 
 /// Sends every request of the connected vehicle's signal set once and lists
 /// what the vehicle did with each. The shared report is the record to bring
@@ -117,11 +117,14 @@ class _SignalCheckScreenState extends State<SignalCheckScreen> {
         title: const Text('Signal check'),
         actions: [
           if (_checks.isNotEmpty && !_running && set != null)
-            IconButton(
-              tooltip: 'Share report',
-              icon: const Icon(Icons.share),
-              onPressed: () => Share.share(_report(c, set),
-                  subject: 'Signal check ${set.vehicle}'),
+            Builder(
+              builder: (button) => IconButton(
+                tooltip: 'Share report',
+                icon: const Icon(Icons.share),
+                onPressed: () => shareFrom(button,
+                    text: _report(c, set),
+                    subject: 'Signal check ${set.vehicle}'),
+              ),
             ),
         ],
       ),

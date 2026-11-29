@@ -2,13 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app/app_controller.dart';
 import '../engine/diagnostics_client.dart';
 import '../engine/display_units.dart';
 import '../engine/drive_record.dart';
 import '../engine/drive_session.dart';
+import 'share_sheet.dart';
 
 /// Drive mode: a live EV power meter. The poll loop switches to hammering the
 /// pack-current DID (~5-15 Hz on a real adapter), showing instantaneous
@@ -99,7 +99,8 @@ class _RecordBar extends StatelessWidget {
   const _RecordBar({required this.controller});
 
   Future<void> _shareReport(BuildContext context, DriveRecord rec) async {
-    await Share.share(rec.reportText(units: controller.units),
+    await shareFrom(context,
+        text: rec.reportText(units: controller.units),
         subject: 'EV Drive Health Report');
   }
 

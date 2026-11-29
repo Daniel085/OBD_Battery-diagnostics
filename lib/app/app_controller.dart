@@ -94,8 +94,10 @@ class AppController extends ChangeNotifier {
   }
 
   /// Add a note line to the session recording (what the user started when).
-  void captureNote(String text) => _recording?.line(
-      '# ${Recording.clock(DateTime.now())} ${text.replaceAll('\n', ' ')}');
+  /// [at] is when it happened, if not now (a note typed after the fact).
+  void captureNote(String text, {DateTime? at}) => _recording?.line(
+      '# ${Recording.clock(at ?? DateTime.now())} '
+      '${text.replaceAll('\n', ' ')}');
 
   /// Write the recording's buffered lines to disk (before sharing the file).
   Future<void> flushRecording() async => _recording?.flush();
