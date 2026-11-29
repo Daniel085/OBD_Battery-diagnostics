@@ -39,8 +39,13 @@ The README status section lags. Current state is tracked in `docs/` and git log:
 
 - **Lyriq:** pack voltage, battery temps, and pack current (ECU 17, DID `2414`)
   confirmed on-vehicle; usable capacity measured ~100% SoH via the
-  coulomb-counting capacity test. Confirmed signals were contributed upstream
-  as OBDb/Cadillac-LYRIQ#14 (staged in `contrib/obdb-cadillac-lyriq`).
+  coulomb-counting capacity test (Sep 2026; the 41→75 % charge of
+  2026-11-29 gave 94 %, 91–97 % with dash rounding). Confirmed signals were
+  contributed upstream as OBDb/Cadillac-LYRIQ#14 (staged in
+  `contrib/obdb-cadillac-lyriq`). The first full drive log (2026-11-29)
+  showed `2429` ("nominal voltage") and `4127` are live while driving,
+  `4149` is not the EVSE pilot, and `451D` reads 41 (not SOH): see the
+  re-log entry of that date. Signal-set notes not yet updated.
 - **Lyriq hard blocker:** ECU CB (Battery System Manager) answers J1979 but the
   central gateway **filters UDS requests to it**. This is proven on-vehicle and
   is NOT fixable via adapter upgrades, AT headers, flow control, or sessions —
