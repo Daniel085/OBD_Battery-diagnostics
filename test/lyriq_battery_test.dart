@@ -12,7 +12,7 @@ import 'package:test/test.dart';
 void main() {
   late SignalSet set;
   setUpAll(() => set = SignalSet.parse(
-      File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync()));
+      File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync()));
 
   double decodeFromResponse(String id, List<int> message) {
     final cmd = set.commands.firstWhere((c) => c.signals.any((s) => s.id == id));
@@ -32,10 +32,13 @@ void main() {
     expect(v, closeTo(0.9, 0.001));
   });
 
-  test('nominal pack voltage decodes 5806 -> 352.09 V', () {
-    final v = decodeFromResponse(
-        'HVBAT_NOMINAL_VOLTAGE', [0x62, 0x24, 0x29, 0x58, 0x06]);
+  test('2429 decodes 5806 -> 352.09 V, but is no longer the pack voltage', () {
+    final v = decodeFromResponse('HVBAT_2429', [0x62, 0x24, 0x29, 0x58, 0x06]);
     expect(v, closeTo(352.09, 0.01));
+    // v03: it moves against the current while driving, so the app must not
+    // use it for power or show it as the pack voltage.
+    expect(set.signalsById.containsKey('HVBAT_NOMINAL_VOLTAGE'), isFalse);
+    expect(set.signalsById['HVBAT_2429']!.fmt.unit, 'volts?');
   });
 
   test('odometer decodes 001EFE52 -> 31737.3 km (= dash 19,720 mi)', () {
@@ -75,7 +78,7 @@ void main() {
   test('434F raw 0 is "no value": the reading is dropped, not shown as -40 C',
       () async {
     final cmd = set.commands
-        .firstWhere((c) => c.signals.any((s) => s.id == 'HVBAT_TEMP_MAIN'));
+        .firstWhere((c) => c.signals.any((s) => s.id == 'HVBAT_TEMP_434F'));
     Future<List<double>> readWith(String byte) async {
       final source = ReplaySource({'22434F': '18DAF140 04 62 43 4F $byte\r>'});
       await source.connect();
@@ -91,7 +94,11 @@ void main() {
   test('not-live 4127 and 4124 stay in Celsius under any display setting', () {
     const us = DisplayUnits(
         temperature: TemperatureUnit.fahrenheit, distance: DistanceUnit.miles);
-    for (final id in ['HVBAT_THERMAL_SETPOINT', 'HVBAT_TEMP_4124_LATCHED']) {
+    for (final id in [
+      'HVBAT_THERMAL_SETPOINT',
+      'HVBAT_TEMP_4124_LATCHED',
+      'HVBAT_TEMP_434F'
+    ]) {
       final unit = set.signalsById[id]!.fmt.unit!;
       expect(unit, 'celsius?', reason: id);
       expect(us.convert(unit, 32.75), 32.75, reason: id);
@@ -103,7 +110,7 @@ void main() {
     expect(us.symbolFor(live), '°F');
   });
 
-  test('4124 is out of the temperature group; 416C-E and 4149 unverified', () {
+  test('4124, 434F and 416C-E are out of their groups; 4149 unverified', () {
     expect(set.signalsById.containsKey('HVBAT_TEMP_2'), isFalse);
     final latched = set.signalsById['HVBAT_TEMP_4124_LATCHED']!;
     expect(latched.group, 'other');
@@ -112,9 +119,12 @@ void main() {
         .where((s) => s.group == 'temperature')
         .map((s) => s.id);
     expect(temps, isNot(contains('HVBAT_TEMP_4124_LATCHED')));
+    expect(temps, isNot(contains('HVBAT_TEMP_434F')));
+    expect(set.signalsById.containsKey('HVBAT_TEMP_MAIN'), isFalse);
     for (final i in [1, 2, 3]) {
-      expect(
-          set.signalsById['HVBAT_MODULE_V_$i']!.name, contains('unverified'));
+      final s = set.signalsById['HVBAT_MODULE_V_$i']!;
+      expect(s.name, contains('not live'));
+      expect(s.group, 'other');
     }
     expect(set.signalsById['EVSE_PILOT_CURRENT']!.name, contains('unverified'));
   });

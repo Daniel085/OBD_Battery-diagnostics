@@ -72,7 +72,7 @@ void main() {
     // Decode real readings through the full pipeline, then hand them to the
     // dashboard as the controller's latest snapshot.
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final source = SimulatedLyriqSource();
     await source.connect();
     final client = DiagnosticsClient(source, set);
@@ -97,12 +97,8 @@ void main() {
     expect(find.textContaining('Charging'), findsOneWidget);
     // Demoted signals render as sections, not heroes. DYNAMICS sits below
     // the test viewport's fold, so scroll it into view first.
-    // Module voltages collapse into one spread row in Cell balance.
-    await tester.scrollUntilVisible(
-        find.text('Module voltage (unverified)'), 200,
-        scrollable: find.byType(Scrollable).first);
-    expect(find.text('Module voltage (unverified)'), findsOneWidget);
-    expect(find.text('3 readings'), findsOneWidget);
+    // v03: 416C-E are not module voltages, so no Cell balance row for them.
+    expect(find.text('Module voltage (unverified)'), findsNothing);
     await tester.scrollUntilVisible(find.text('DYNAMICS'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('DYNAMICS'), findsOneWidget);
@@ -112,7 +108,7 @@ void main() {
   testWidgets('dashboard shows BMS SOH alongside measured, and never 0%',
       (tester) async {
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final source = SimulatedLyriqSource();
     await source.connect();
     final client = DiagnosticsClient(source, set);
@@ -143,7 +139,7 @@ void main() {
     // 0 means sparse mode / not yet converged — showing "0 %" would read as a
     // dead battery. Must degrade to a dash.
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final sohSignal = set.signalsById['HVBAT_BMS_HEALTH_INDEX']!;
     final controller = AppController();
     controller.latest['HVBAT_BMS_HEALTH_INDEX'] =
@@ -582,7 +578,7 @@ void main() {
   testWidgets('drive screen has no motor card without motor signals',
       (tester) async {
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final lyriq = SignalSetRepository.catalogue
         .firstWhere((v) => v.id == 'Cadillac-Lyriq-2025');
     final controller = AppController(repository: _FixedRepo(set));

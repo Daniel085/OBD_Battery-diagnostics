@@ -37,10 +37,16 @@ The README status section lags. Current state is tracked in `docs/` and git log:
 
 ## Current on-vehicle status (as of Aug 2026)
 
-- **Lyriq:** pack voltage, battery temps, and pack current (ECU 17, DID `2414`)
-  confirmed on-vehicle; usable capacity measured ~100% SoH via the
-  coulomb-counting capacity test. Confirmed signals were contributed upstream
-  as OBDb/Cadillac-LYRIQ#14 (staged in `contrib/obdb-cadillac-lyriq`).
+- **Lyriq:** pack current (ECU 17, DID `2414`) and the coolant temps
+  (`40E5`/`40E6`) confirmed on-vehicle; usable capacity measured ~100% SoH via
+  the coulomb-counting capacity test. Confirmed signals were contributed
+  upstream as OBDb/Cadillac-LYRIQ#14 (staged in `contrib/obdb-cadillac-lyriq`).
+  The first app-logged drive (2026-11-28, signal set v03) showed `2429` is not
+  the nominal voltage (moves against the current), `434F` is not the pack
+  temperature (56 °C driving), `4127` is live with the car on (32.75 = off),
+  `4149` is held from the last charge, and J1979 answers on `18DB33F1`, not
+  `7DF`. Some of those went upstream under the old meanings. A locked phone
+  suspends the app and stops the recording.
 - **Lyriq hard blocker:** ECU CB (Battery System Manager) answers J1979 but the
   central gateway **filters UDS requests to it**. This is proven on-vehicle and
   is NOT fixable via adapter upgrades, AT headers, flow control, or sessions —

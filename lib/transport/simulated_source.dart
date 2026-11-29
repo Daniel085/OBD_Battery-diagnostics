@@ -351,7 +351,7 @@ class SimulatedLyriqSource implements DataSource {
     if (data == null) return null;
     return _frame(
         [0x41, int.parse(pid, radix: 16), ...data],
-        ecu: '28');
+        ecu: '17'); // the real car answers 010D/0142 from ECU 17
   }
 
   /// Single-frame ISO-TP response line exactly as the real adapter returns it

@@ -734,3 +734,44 @@ on a plain cutoff.
 **Next:** dash % for this session and for 09-27. `434F`: compare against
 `40E5`/`40E6` on a drive log before deciding whether to mark it unverified in
 the signal set and upstream.
+
+## 2026-11-28 — first drive logged by the phone app (`captures/20261128-*_session.txt`)
+
+Four app session recordings (Viecar clone, phone only). The 11-27 23:43
+session got NO DATA for every request (car asleep). On 11-28 there are
+about 17 min of polls over three drives (12:51-12:55, 14:35-14:40,
+14:47-14:53; up to 96 km/h, about 26 km) and the first 40 s after a
+plug-in at 14:52. **Each recording stops polling ~30 s after the car is
+switched off** and only logs a BLE error 7-97 min later: the app was
+suspended (phone locked or put away). So the charge itself was not logged.
+
+- `2414` current −201 … +174 A, positive while accelerating, negative in
+  regen. Sign confirmed again.
+- `2429` is **not nominal**: `0x5806` (352.09 V) at rest, as in every
+  earlier log, but 313-393 V while driving, rising with discharge (383 V at
+  +79 A) and falling with regen (314 V at −155 A). A terminal voltage does
+  the opposite. Meaning unknown; v03 stops using it for kW.
+- `434F` = `0x60` (56 °C) through all three drives, 51-55 at stops, while
+  `40E5` read 27-31 °C. Switched to `0x46` (30 °C) as the car was parked
+  for the charge (14:52:23), the value of nearly every charging sample
+  since September. Answers the 11-14 "Next": not the pack temperature, or
+  not with the car on. It matches the 60 °C in the other 2025's OBDb data.
+- `4127` is **live with the car on**: 19.3 → 14.7 (12:51-12:55), 8.4 → 7.7
+  (14:35-14:40), 16.0 → 13.4 (14:47-14:52), and `0x0418` (32.75) within
+  ~10 s of every car-off. So 32.75 is the off value, and the September
+  "constant since August" finding only saw the car off. Not a plain
+  temperature (7.7 at 14:39, 16.0 at 14:47). Retracts "not live".
+- `4149` = 38.8 A through every drive with no charger connected, then 16.4 A
+  ~12 s after the car-off at the plug-in. Set at a charge event and held
+  through drives; not a live pilot. Charger for the 14:52 plug-in unknown.
+- `416C`-`E` alternate between 0 and 50.7-51.1 V (non-zero mostly at stops)
+  and never moved more than 0.4 V at ±200 A. Not module voltages.
+- `4124` = `0x01A2` throughout (same since September). `451D` = 41.
+- Wheel speed `4A7A` byte 0 = km/h, matches the odometer (3.14 km in 148 s
+  = 76 km/h against a 75 km/h average reading).
+- J1979 `010D`/`0142` on `7DF`/`7E8`: NO DATA on every poll. The car is
+  29-bit; v03 moves them to `18DB33F1` with replies from ECU 17.
+
+Signal set v03 carries these. **Next:** a whole charge with the phone left
+unlocked in the car (or the Pi logger), and which charger the 11-28
+plug-in was, to pin down 4149; confirm J1979 on `18DB33F1` through the app.

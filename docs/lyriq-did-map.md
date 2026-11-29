@@ -53,6 +53,14 @@ Response examples: `222B43` → `18DAF1CB101D622B43 87 00 86 …` (0x87=135 → 
 | --- | --- | --- | --- |
 | **Pack voltage** | `2233E5` | TBD (read on-car; expect ~355–400 V) | community (formula unread) |
 
+## ECU 17 (DA17) — pack current and 2429
+
+| Signal | DID | Formula | Source |
+| --- | --- | --- | --- |
+| Pack current | `2414` | `s16 / 20` A, + = discharge | ✓ ours; −201…+174 A on the 2026-11-28 drive, sign matches acceleration and regen |
+| Unknown voltage-like value | `2429` | `u16 / 64` V? | ✗ not the nominal voltage (v02 called it that). `0x5806` (352.09) at rest in every capture, but 313–393 V while driving: 383 V at +79 A, 314 V at −155 A. A pack's terminal voltage moves the other way. v03 renames it `HVBAT_2429`; the app uses `pack.nominalVoltage` (352.1) for kW |
+| J1979 speed / 12 V | `010D` `0142` | standard | ⚠ answer on functional `18DB33F1` from ECU 17 (OBDb 2025 fixture; our 0100 scan). The app's v02 used `7DF`/`7E8`, which this 29-bit car never answers (NO DATA on every 11-28 poll). Fixed in v03, not yet read through the app |
+
 ## Battery — ECU 7E4 / 7EC (11-bit) = same as 29-bit ECU 40
 
 OBDb lists these as documented-but-**uncaptured** (no test cases yet) — so reading
@@ -75,11 +83,12 @@ when idle/not balancing). Read via `ATSH 7E7` (or 29-bit equivalent) when active
 
 | Signal | DID(s) | Formula | Source |
 | --- | --- | --- | --- |
-| Module/section voltage ×3 | `416C` `416D` `416E` | `u16 / 100` V (~51 V) | ⚠ ours — froze at 51.08 V for 3 h of charging (2026-09-27); re-test in Ready under load |
+| Not module voltages | `416C` `416D` `416E` | `u16 / 100` V (0 or ~51 V) | ✗ ours — froze at 51.08 V for 3 h of charging (2026-09-27); on the 2026-11-28 drive alternated 0 / 50.7–51.1 V and never moved more than 0.4 V at −201…+174 A. Not live; v03 moves them out of the cells group |
 | Temperatures (live) | `40E5` `40E6` | `u16 / 32` °C (~16–27 °C) | ✓ ours (moved through the 2026-09-27 charge) |
-| Temperatures (not live) | `4127` `4124` | `u16 / 32` °C | ✗ `4127` constant 32.75 °C on this car since August (another 2025 in OBDb #24 read 7.31 °C, so not a fixed setpoint); `4124` constant 0x01A2 (09-24, 09-27 and 11-14) |
-| Pack temperature | `434F` | `byte − 40` °C | ⚠ intermittent; raw 0 = no value (`nullmin` −40 in v02). Parked/charging it reads 0x46 (30 °C) nearly every time it is valid (09-27 and 11-14) while `40E5`/`40E6` read 16–25 °C — doubtful as a live value |
-| EVSE pilot current? | `4149` | `u16 / 10` A | ⚠ 16.0 → 9.6 A on 09-27 vs a ~39 A pilot implied by 9.4 kW AC |
+| Live with the car on | `4127` | `u16 / 32` °C? | ⚠ 2026-11-28 drive: 19.3 → 14.7, 8.4 → 7.7, 16.0 → 13.4 over three drives, and `0x0418` (32.75) within ~10 s of every car-off. 32.75 is the off value, which is all the earlier (charging) logs saw. Jumped 7.7 → 16.0 in 7 min, so probably not a plain temperature. Another 2025 (OBDb #24) read 7.31 / 7.56 |
+| Latched (not live) | `4124` | `u16 / 32` °C? | ✗ `0x01A2` (13.06) on 09-24, 09-27, 11-14 and all of the 11-28 drive |
+| Not the pack temperature | `434F` | `byte − 40` °C? | ✗ raw 0 = no value. 56 °C (`0x60`) through all of the 2026-11-28 drive (51–55 at stops) while coolant `40E5` read 27–31 °C; 30 °C (`0x46`) from the moment the car was parked, and in nearly every charging sample (09-27, 11-14). The other 2025 (OBDb #24) read 60 °C. v03: out of the temperature group, renamed `HVBAT_TEMP_434F` |
+| Charge current, held? | `4149` | `u16 / 10` A | ⚠ not a live pilot. Charges start at ~16 A and step once, in the same poll `416C` turns non-zero (09-14, 09-17: → 38.8 A; 09-27: → 9.6 A). Held at 38.8 A through the whole 2026-11-28 drive with no charger, then 16.4 A ~12 s after the car-off at the plug-in. The other 2025 (OBDb #24) read 90.8 A, above any AC pilot (DC fast charge?) |
 | SOC candidate (rejected) | `44C0` | `4 × u8` | ✗ 57 flat for 9 h while 203.5 Ah went in; equals `441F` byte 0. 66/66/60/59 flat on 11-14: changes between sessions, not within one |
 | SOC candidate (rejected) | `406E` | `byte` | ✗ jumped 35 → 44 parked (2026-08); read 30 → 32 while the pack charged ~59 → 75% (2026-11-14) |
 | Energy counters (SOH?) | `415B` `415C` | `u32` | ⚠ ours |

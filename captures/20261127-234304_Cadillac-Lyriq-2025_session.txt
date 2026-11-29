@@ -1,0 +1,845 @@
+# Session capture: everything sent to the adapter and what came back
+# vehicle: Cadillac-Lyriq-2025
+# adapter: VIECAR
+# started: 2026-11-27T23:43:04.987543
+# One line per exchange with the adapter, in order: time, command, '->' and the reply (its lines joined by ' | '), or '!!' and the error when nothing usable came back. Lines starting with # are notes.
+23:43:04.991 ATZ -> ATZ | ELM327 v2.2
+23:43:05.399 ATE0 -> ATE0 | OK
+23:43:05.638 ATL0 -> OK
+23:43:05.788 ATS0 -> OK
+23:43:06.089 ATH1 -> OK
+23:43:06.178 ATSP7 -> OK
+23:43:06.358 ATAT1 -> OK
+23:43:06.508 ATSH7DF -> OK
+23:43:06.658 ATCRA7E8 -> OK
+23:43:06.808 010D -> CAN ERROR
+23:43:07.170 0142 -> NO DATA
+23:43:07.558 ATSH18DA40F1 -> OK
+23:43:07.618 ATCRA18DAF140 -> OK
+23:43:07.768 22416C -> NO DATA
+23:43:08.098 22416D -> NO DATA
+23:43:08.429 22416E -> NO DATA
+23:43:08.728 224127 -> NO DATA
+23:43:09.179 224124 -> NO DATA
+23:43:09.630 2240E5 -> NO DATA
+23:43:09.988 2240E6 -> NO DATA
+23:43:10.349 ATSH18DA1DF1 -> OK
+23:43:10.438 ATCRA18DAF11D -> OK
+23:43:10.589 2233E5 -> NO DATA
+23:43:11.008 ATSH18DA17F1 -> OK
+23:43:11.099 ATCRA18DAF117 -> OK
+23:43:11.279 222414 -> NO DATA
+23:43:11.609 222429 -> NO DATA
+23:43:12.059 ATSH18DA40F1 -> OK
+23:43:12.418 ATCRA18DAF140 -> OK
+23:43:12.568 224149 -> NO DATA
+23:43:13.230 22451D -> NO DATA
+23:43:13.618 22434F -> NO DATA
+23:43:14.068 ATSH18DA28F1 -> OK
+23:43:14.340 ATCRA18DAF128 -> OK
+23:43:14.489 224A7A -> NO DATA
+23:43:14.879 224C2F -> NO DATA
+23:43:15.388 224C30 -> NO DATA
+23:43:16.168 224C2D -> NO DATA
+23:43:16.559 ATSH18DA40F1 -> OK
+23:43:16.618 ATCRA18DAF140 -> OK
+23:43:16.709 22448F -> NO DATA
+23:43:18.508 ATSH7DF -> OK
+23:43:18.688 ATCRA7E8 -> OK
+23:43:18.928 010D -> NO DATA
+23:43:19.318 0142 -> NO DATA
+23:43:19.829 ATSH18DA40F1 -> OK
+23:43:20.309 ATCRA18DAF140 -> OK
+23:43:20.519 22416C -> NO DATA
+23:43:20.878 22416D -> NO DATA
+23:43:21.239 22416E -> NO DATA
+23:43:21.539 224127 -> NO DATA
+23:43:22.049 224124 -> NO DATA
+23:43:22.499 2240E5 -> NO DATA
+23:43:22.949 2240E6 -> NO DATA
+23:43:23.460 ATSH18DA1DF1 -> OK
+23:43:23.849 ATCRA18DAF11D -> OK
+23:43:23.938 2233E5 -> NO DATA
+23:43:24.268 ATSH18DA17F1 -> OK
+23:43:24.418 ATCRA18DAF117 -> OK
+23:43:25.048 222414 -> NO DATA
+23:43:25.499 222429 -> NO DATA
+23:43:25.859 ATSH18DA40F1 -> OK
+23:43:26.308 ATCRA18DAF140 -> OK
+23:43:26.489 224149 -> NO DATA
+23:43:27.390 22451D -> NO DATA
+23:43:27.688 22434F -> NO DATA
+23:43:27.988 ATSH18DA28F1 -> OK
+23:43:28.078 ATCRA18DAF128 -> OK
+23:43:28.288 224A7A -> NO DATA
+23:43:28.679 224C2F -> NO DATA
+23:43:29.098 224C30 -> NO DATA
+23:43:29.549 224C2D -> NO DATA
+23:43:29.878 ATSH18DA40F1 -> OK
+23:43:29.969 ATCRA18DAF140 -> OK
+23:43:30.268 22448F -> NO DATA
+23:43:32.509 ATSH7DF -> OK
+23:43:32.640 ATCRA7E8 -> OK
+23:43:32.698 010D -> NO DATA
+23:43:33.089 0142 -> NO DATA
+23:43:33.419 ATSH18DA40F1 -> OK
+23:43:33.569 ATCRA18DAF140 -> OK
+23:43:33.959 22416C -> NO DATA
+23:43:34.349 22416D -> NO DATA
+23:43:34.679 22416E -> NO DATA
+23:43:35.009 224127 -> NO DATA
+23:43:35.338 224124 -> NO DATA
+23:43:35.638 2240E5 -> NO DATA
+23:43:35.969 2240E6 -> NO DATA
+23:43:36.269 ATSH18DA1DF1 -> OK
+23:43:36.419 ATCRA18DAF11D -> OK
+23:43:36.570 2233E5 -> NO DATA
+23:43:36.869 ATSH18DA17F1 -> OK
+23:43:36.928 ATCRA18DAF117 -> OK
+23:43:37.320 222414 -> NO DATA
+23:43:37.679 222429 -> NO DATA
+23:43:38.009 ATSH18DA40F1 -> OK
+23:43:38.189 ATCRA18DAF140 -> OK
+23:43:38.339 224149 -> NO DATA
+23:43:38.639 22451D -> NO DATA
+23:43:38.969 22434F -> NO DATA
+23:43:39.298 ATSH18DA28F1 -> OK
+23:43:39.419 ATCRA18DAF128 -> OK
+23:43:39.658 224A7A -> NO DATA
+23:43:40.499 224C2F -> NO DATA
+23:43:40.859 224C30 -> NO DATA
+23:43:41.189 224C2D -> NO DATA
+23:43:41.879 ATSH18DA40F1 -> OK
+23:43:42.119 ATCRA18DAF140 -> OK
+23:43:42.690 22448F -> NO DATA
+23:43:44.509 ATSH7DF -> OK
+23:43:44.848 ATCRA7E8 -> OK
+23:43:44.908 010D -> NO DATA
+23:43:45.239 0142 -> NO DATA
+23:43:45.598 ATSH18DA40F1 -> OK
+23:43:45.658 ATCRA18DAF140 -> OK
+23:43:45.748 22416C -> NO DATA
+23:43:46.198 22416D -> NO DATA
+23:43:46.498 22416E -> NO DATA
+23:43:46.859 224127 -> NO DATA
+23:43:47.399 224124 !! TimeoutException: ELM327 command timed out: 224124
+23:43:52.403 2240E5 !! TimeoutException: ELM327 command timed out: 2240E5
+23:43:57.406 2240E6 !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:43:57.406 224149 !! Bad state: ElmBleSource not connected
+23:43:57.406 22451D !! Bad state: ElmBleSource not connected
+23:43:57.406 22434F !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:57.406 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:57.406 22448F !! Bad state: ElmBleSource not connected
+23:43:58.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:43:58.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:43:58.511 22416C !! Bad state: ElmBleSource not connected
+23:43:58.511 22416D !! Bad state: ElmBleSource not connected
+23:43:58.511 22416E !! Bad state: ElmBleSource not connected
+23:43:58.511 224127 !! Bad state: ElmBleSource not connected
+23:43:58.511 224124 !! Bad state: ElmBleSource not connected
+23:43:58.511 2240E5 !! Bad state: ElmBleSource not connected
+23:43:58.511 2240E6 !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:43:58.511 224149 !! Bad state: ElmBleSource not connected
+23:43:58.511 22451D !! Bad state: ElmBleSource not connected
+23:43:58.511 22434F !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:58.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:43:58.511 22448F !! Bad state: ElmBleSource not connected
+23:44:00.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:00.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:00.510 22416C !! Bad state: ElmBleSource not connected
+23:44:00.510 22416D !! Bad state: ElmBleSource not connected
+23:44:00.510 22416E !! Bad state: ElmBleSource not connected
+23:44:00.510 224127 !! Bad state: ElmBleSource not connected
+23:44:00.510 224124 !! Bad state: ElmBleSource not connected
+23:44:00.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:00.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:00.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:00.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:00.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:00.511 224149 !! Bad state: ElmBleSource not connected
+23:44:00.511 22451D !! Bad state: ElmBleSource not connected
+23:44:00.511 22434F !! Bad state: ElmBleSource not connected
+23:44:00.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:00.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:00.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:00.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:00.511 22448F !! Bad state: ElmBleSource not connected
+23:44:02.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:02.510 22416C !! Bad state: ElmBleSource not connected
+23:44:02.510 22416D !! Bad state: ElmBleSource not connected
+23:44:02.510 22416E !! Bad state: ElmBleSource not connected
+23:44:02.510 224127 !! Bad state: ElmBleSource not connected
+23:44:02.510 224124 !! Bad state: ElmBleSource not connected
+23:44:02.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:02.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:02.510 224149 !! Bad state: ElmBleSource not connected
+23:44:02.510 22451D !! Bad state: ElmBleSource not connected
+23:44:02.510 22434F !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:02.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:02.510 22448F !! Bad state: ElmBleSource not connected
+23:44:04.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:04.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:04.510 22416C !! Bad state: ElmBleSource not connected
+23:44:04.510 22416D !! Bad state: ElmBleSource not connected
+23:44:04.510 22416E !! Bad state: ElmBleSource not connected
+23:44:04.510 224127 !! Bad state: ElmBleSource not connected
+23:44:04.510 224124 !! Bad state: ElmBleSource not connected
+23:44:04.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:04.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:04.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:04.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:04.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:04.511 224149 !! Bad state: ElmBleSource not connected
+23:44:04.511 22451D !! Bad state: ElmBleSource not connected
+23:44:04.511 22434F !! Bad state: ElmBleSource not connected
+23:44:04.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:04.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:04.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:04.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:04.511 22448F !! Bad state: ElmBleSource not connected
+23:44:06.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:06.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:06.510 22416C !! Bad state: ElmBleSource not connected
+23:44:06.510 22416D !! Bad state: ElmBleSource not connected
+23:44:06.510 22416E !! Bad state: ElmBleSource not connected
+23:44:06.510 224127 !! Bad state: ElmBleSource not connected
+23:44:06.510 224124 !! Bad state: ElmBleSource not connected
+23:44:06.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:06.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:06.511 224149 !! Bad state: ElmBleSource not connected
+23:44:06.511 22451D !! Bad state: ElmBleSource not connected
+23:44:06.511 22434F !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:06.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:06.511 22448F !! Bad state: ElmBleSource not connected
+23:44:08.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:08.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:08.510 22416C !! Bad state: ElmBleSource not connected
+23:44:08.510 22416D !! Bad state: ElmBleSource not connected
+23:44:08.510 22416E !! Bad state: ElmBleSource not connected
+23:44:08.510 224127 !! Bad state: ElmBleSource not connected
+23:44:08.510 224124 !! Bad state: ElmBleSource not connected
+23:44:08.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:08.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:08.510 224149 !! Bad state: ElmBleSource not connected
+23:44:08.510 22451D !! Bad state: ElmBleSource not connected
+23:44:08.510 22434F !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:08.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:08.510 22448F !! Bad state: ElmBleSource not connected
+23:44:10.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:10.510 22416C !! Bad state: ElmBleSource not connected
+23:44:10.510 22416D !! Bad state: ElmBleSource not connected
+23:44:10.510 22416E !! Bad state: ElmBleSource not connected
+23:44:10.510 224127 !! Bad state: ElmBleSource not connected
+23:44:10.510 224124 !! Bad state: ElmBleSource not connected
+23:44:10.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:10.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:10.510 224149 !! Bad state: ElmBleSource not connected
+23:44:10.510 22451D !! Bad state: ElmBleSource not connected
+23:44:10.510 22434F !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:10.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:10.510 22448F !! Bad state: ElmBleSource not connected
+23:44:12.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:12.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:12.510 22416C !! Bad state: ElmBleSource not connected
+23:44:12.510 22416D !! Bad state: ElmBleSource not connected
+23:44:12.510 22416E !! Bad state: ElmBleSource not connected
+23:44:12.510 224127 !! Bad state: ElmBleSource not connected
+23:44:12.510 224124 !! Bad state: ElmBleSource not connected
+23:44:12.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:12.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:12.511 224149 !! Bad state: ElmBleSource not connected
+23:44:12.511 22451D !! Bad state: ElmBleSource not connected
+23:44:12.511 22434F !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:12.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:12.511 22448F !! Bad state: ElmBleSource not connected
+23:44:14.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:14.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:14.510 22416C !! Bad state: ElmBleSource not connected
+23:44:14.510 22416D !! Bad state: ElmBleSource not connected
+23:44:14.510 22416E !! Bad state: ElmBleSource not connected
+23:44:14.510 224127 !! Bad state: ElmBleSource not connected
+23:44:14.510 224124 !! Bad state: ElmBleSource not connected
+23:44:14.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:14.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:14.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:14.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:14.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:14.510 224149 !! Bad state: ElmBleSource not connected
+23:44:14.510 22451D !! Bad state: ElmBleSource not connected
+23:44:14.510 22434F !! Bad state: ElmBleSource not connected
+23:44:14.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:14.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:14.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:14.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:14.511 22448F !! Bad state: ElmBleSource not connected
+23:44:16.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:16.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:16.512 22416C !! Bad state: ElmBleSource not connected
+23:44:16.512 22416D !! Bad state: ElmBleSource not connected
+23:44:16.512 22416E !! Bad state: ElmBleSource not connected
+23:44:16.512 224127 !! Bad state: ElmBleSource not connected
+23:44:16.512 224124 !! Bad state: ElmBleSource not connected
+23:44:16.512 2240E5 !! Bad state: ElmBleSource not connected
+23:44:16.512 2240E6 !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:16.512 224149 !! Bad state: ElmBleSource not connected
+23:44:16.512 22451D !! Bad state: ElmBleSource not connected
+23:44:16.512 22434F !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:16.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:16.512 22448F !! Bad state: ElmBleSource not connected
+23:44:18.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:18.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:18.510 22416C !! Bad state: ElmBleSource not connected
+23:44:18.510 22416D !! Bad state: ElmBleSource not connected
+23:44:18.510 22416E !! Bad state: ElmBleSource not connected
+23:44:18.510 224127 !! Bad state: ElmBleSource not connected
+23:44:18.511 224124 !! Bad state: ElmBleSource not connected
+23:44:18.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:18.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:18.511 224149 !! Bad state: ElmBleSource not connected
+23:44:18.511 22451D !! Bad state: ElmBleSource not connected
+23:44:18.511 22434F !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:18.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:18.511 22448F !! Bad state: ElmBleSource not connected
+23:44:20.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:20.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:20.510 22416C !! Bad state: ElmBleSource not connected
+23:44:20.510 22416D !! Bad state: ElmBleSource not connected
+23:44:20.510 22416E !! Bad state: ElmBleSource not connected
+23:44:20.510 224127 !! Bad state: ElmBleSource not connected
+23:44:20.510 224124 !! Bad state: ElmBleSource not connected
+23:44:20.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:20.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:20.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:20.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:20.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:20.510 224149 !! Bad state: ElmBleSource not connected
+23:44:20.510 22451D !! Bad state: ElmBleSource not connected
+23:44:20.510 22434F !! Bad state: ElmBleSource not connected
+23:44:20.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:20.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:20.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:20.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:20.511 22448F !! Bad state: ElmBleSource not connected
+23:44:22.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:22.511 22416C !! Bad state: ElmBleSource not connected
+23:44:22.511 22416D !! Bad state: ElmBleSource not connected
+23:44:22.511 22416E !! Bad state: ElmBleSource not connected
+23:44:22.511 224127 !! Bad state: ElmBleSource not connected
+23:44:22.511 224124 !! Bad state: ElmBleSource not connected
+23:44:22.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:22.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:22.511 224149 !! Bad state: ElmBleSource not connected
+23:44:22.511 22451D !! Bad state: ElmBleSource not connected
+23:44:22.511 22434F !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:22.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:22.511 22448F !! Bad state: ElmBleSource not connected
+23:44:24.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:24.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:24.510 22416C !! Bad state: ElmBleSource not connected
+23:44:24.511 22416D !! Bad state: ElmBleSource not connected
+23:44:24.511 22416E !! Bad state: ElmBleSource not connected
+23:44:24.511 224127 !! Bad state: ElmBleSource not connected
+23:44:24.511 224124 !! Bad state: ElmBleSource not connected
+23:44:24.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:24.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:24.511 224149 !! Bad state: ElmBleSource not connected
+23:44:24.511 22451D !! Bad state: ElmBleSource not connected
+23:44:24.511 22434F !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:24.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:24.511 22448F !! Bad state: ElmBleSource not connected
+23:44:26.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:26.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:26.510 22416C !! Bad state: ElmBleSource not connected
+23:44:26.510 22416D !! Bad state: ElmBleSource not connected
+23:44:26.510 22416E !! Bad state: ElmBleSource not connected
+23:44:26.510 224127 !! Bad state: ElmBleSource not connected
+23:44:26.510 224124 !! Bad state: ElmBleSource not connected
+23:44:26.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:26.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:26.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:26.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:26.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:26.511 224149 !! Bad state: ElmBleSource not connected
+23:44:26.511 22451D !! Bad state: ElmBleSource not connected
+23:44:26.511 22434F !! Bad state: ElmBleSource not connected
+23:44:26.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:26.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:26.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:26.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:26.511 22448F !! Bad state: ElmBleSource not connected
+23:44:28.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:28.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:28.511 22416C !! Bad state: ElmBleSource not connected
+23:44:28.511 22416D !! Bad state: ElmBleSource not connected
+23:44:28.511 22416E !! Bad state: ElmBleSource not connected
+23:44:28.511 224127 !! Bad state: ElmBleSource not connected
+23:44:28.511 224124 !! Bad state: ElmBleSource not connected
+23:44:28.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:28.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:28.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:28.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:28.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:28.512 224149 !! Bad state: ElmBleSource not connected
+23:44:28.512 22451D !! Bad state: ElmBleSource not connected
+23:44:28.512 22434F !! Bad state: ElmBleSource not connected
+23:44:28.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:28.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:28.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:28.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:28.512 22448F !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:30.510 22416C !! Bad state: ElmBleSource not connected
+23:44:30.510 22416D !! Bad state: ElmBleSource not connected
+23:44:30.510 22416E !! Bad state: ElmBleSource not connected
+23:44:30.510 224127 !! Bad state: ElmBleSource not connected
+23:44:30.510 224124 !! Bad state: ElmBleSource not connected
+23:44:30.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:30.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:30.510 224149 !! Bad state: ElmBleSource not connected
+23:44:30.510 22451D !! Bad state: ElmBleSource not connected
+23:44:30.510 22434F !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:30.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:30.510 22448F !! Bad state: ElmBleSource not connected
+23:44:32.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:32.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:32.511 22416C !! Bad state: ElmBleSource not connected
+23:44:32.511 22416D !! Bad state: ElmBleSource not connected
+23:44:32.511 22416E !! Bad state: ElmBleSource not connected
+23:44:32.511 224127 !! Bad state: ElmBleSource not connected
+23:44:32.511 224124 !! Bad state: ElmBleSource not connected
+23:44:32.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:32.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:32.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:32.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:32.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:32.512 224149 !! Bad state: ElmBleSource not connected
+23:44:32.512 22451D !! Bad state: ElmBleSource not connected
+23:44:32.512 22434F !! Bad state: ElmBleSource not connected
+23:44:32.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:32.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:32.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:32.512 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:32.512 22448F !! Bad state: ElmBleSource not connected
+23:44:34.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:34.511 22416C !! Bad state: ElmBleSource not connected
+23:44:34.511 22416D !! Bad state: ElmBleSource not connected
+23:44:34.511 22416E !! Bad state: ElmBleSource not connected
+23:44:34.511 224127 !! Bad state: ElmBleSource not connected
+23:44:34.511 224124 !! Bad state: ElmBleSource not connected
+23:44:34.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:34.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:34.511 224149 !! Bad state: ElmBleSource not connected
+23:44:34.511 22451D !! Bad state: ElmBleSource not connected
+23:44:34.511 22434F !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:34.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:34.511 22448F !! Bad state: ElmBleSource not connected
+23:44:36.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:36.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:36.510 22416C !! Bad state: ElmBleSource not connected
+23:44:36.510 22416D !! Bad state: ElmBleSource not connected
+23:44:36.510 22416E !! Bad state: ElmBleSource not connected
+23:44:36.511 224127 !! Bad state: ElmBleSource not connected
+23:44:36.511 224124 !! Bad state: ElmBleSource not connected
+23:44:36.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:36.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:36.511 224149 !! Bad state: ElmBleSource not connected
+23:44:36.511 22451D !! Bad state: ElmBleSource not connected
+23:44:36.511 22434F !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:36.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:36.511 22448F !! Bad state: ElmBleSource not connected
+23:44:38.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:38.510 22416C !! Bad state: ElmBleSource not connected
+23:44:38.510 22416D !! Bad state: ElmBleSource not connected
+23:44:38.510 22416E !! Bad state: ElmBleSource not connected
+23:44:38.510 224127 !! Bad state: ElmBleSource not connected
+23:44:38.510 224124 !! Bad state: ElmBleSource not connected
+23:44:38.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:38.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:38.510 224149 !! Bad state: ElmBleSource not connected
+23:44:38.510 22451D !! Bad state: ElmBleSource not connected
+23:44:38.510 22434F !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:38.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:38.511 22448F !! Bad state: ElmBleSource not connected
+23:44:40.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:40.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:40.510 22416C !! Bad state: ElmBleSource not connected
+23:44:40.510 22416D !! Bad state: ElmBleSource not connected
+23:44:40.511 22416E !! Bad state: ElmBleSource not connected
+23:44:40.511 224127 !! Bad state: ElmBleSource not connected
+23:44:40.511 224124 !! Bad state: ElmBleSource not connected
+23:44:40.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:40.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:40.511 224149 !! Bad state: ElmBleSource not connected
+23:44:40.511 22451D !! Bad state: ElmBleSource not connected
+23:44:40.511 22434F !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:40.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:40.511 22448F !! Bad state: ElmBleSource not connected
+23:44:42.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:42.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:42.510 22416C !! Bad state: ElmBleSource not connected
+23:44:42.510 22416D !! Bad state: ElmBleSource not connected
+23:44:42.510 22416E !! Bad state: ElmBleSource not connected
+23:44:42.510 224127 !! Bad state: ElmBleSource not connected
+23:44:42.510 224124 !! Bad state: ElmBleSource not connected
+23:44:42.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:42.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:42.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:42.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:42.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:42.510 224149 !! Bad state: ElmBleSource not connected
+23:44:42.510 22451D !! Bad state: ElmBleSource not connected
+23:44:42.510 22434F !! Bad state: ElmBleSource not connected
+23:44:42.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:42.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:42.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:42.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:42.511 22448F !! Bad state: ElmBleSource not connected
+23:44:44.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:44.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:44.511 22416C !! Bad state: ElmBleSource not connected
+23:44:44.511 22416D !! Bad state: ElmBleSource not connected
+23:44:44.511 22416E !! Bad state: ElmBleSource not connected
+23:44:44.511 224127 !! Bad state: ElmBleSource not connected
+23:44:44.511 224124 !! Bad state: ElmBleSource not connected
+23:44:44.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:44.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:44.511 224149 !! Bad state: ElmBleSource not connected
+23:44:44.511 22451D !! Bad state: ElmBleSource not connected
+23:44:44.511 22434F !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:44.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:44.511 22448F !! Bad state: ElmBleSource not connected
+23:44:46.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:46.511 22416C !! Bad state: ElmBleSource not connected
+23:44:46.511 22416D !! Bad state: ElmBleSource not connected
+23:44:46.511 22416E !! Bad state: ElmBleSource not connected
+23:44:46.511 224127 !! Bad state: ElmBleSource not connected
+23:44:46.511 224124 !! Bad state: ElmBleSource not connected
+23:44:46.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:46.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:46.511 224149 !! Bad state: ElmBleSource not connected
+23:44:46.511 22451D !! Bad state: ElmBleSource not connected
+23:44:46.511 22434F !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:46.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:46.511 22448F !! Bad state: ElmBleSource not connected
+23:44:48.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:48.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:48.510 22416C !! Bad state: ElmBleSource not connected
+23:44:48.510 22416D !! Bad state: ElmBleSource not connected
+23:44:48.510 22416E !! Bad state: ElmBleSource not connected
+23:44:48.510 224127 !! Bad state: ElmBleSource not connected
+23:44:48.510 224124 !! Bad state: ElmBleSource not connected
+23:44:48.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:48.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:48.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:48.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:48.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:48.510 224149 !! Bad state: ElmBleSource not connected
+23:44:48.510 22451D !! Bad state: ElmBleSource not connected
+23:44:48.510 22434F !! Bad state: ElmBleSource not connected
+23:44:48.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:48.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:48.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:48.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:48.511 22448F !! Bad state: ElmBleSource not connected
+23:44:50.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:50.510 22416C !! Bad state: ElmBleSource not connected
+23:44:50.510 22416D !! Bad state: ElmBleSource not connected
+23:44:50.510 22416E !! Bad state: ElmBleSource not connected
+23:44:50.510 224127 !! Bad state: ElmBleSource not connected
+23:44:50.510 224124 !! Bad state: ElmBleSource not connected
+23:44:50.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:50.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:50.510 224149 !! Bad state: ElmBleSource not connected
+23:44:50.510 22451D !! Bad state: ElmBleSource not connected
+23:44:50.510 22434F !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:50.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:50.511 22448F !! Bad state: ElmBleSource not connected
+23:44:52.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:52.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:52.510 22416C !! Bad state: ElmBleSource not connected
+23:44:52.510 22416D !! Bad state: ElmBleSource not connected
+23:44:52.510 22416E !! Bad state: ElmBleSource not connected
+23:44:52.510 224127 !! Bad state: ElmBleSource not connected
+23:44:52.510 224124 !! Bad state: ElmBleSource not connected
+23:44:52.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:52.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:52.511 224149 !! Bad state: ElmBleSource not connected
+23:44:52.511 22451D !! Bad state: ElmBleSource not connected
+23:44:52.511 22434F !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:52.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:52.511 22448F !! Bad state: ElmBleSource not connected
+23:44:54.509 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:54.510 22416C !! Bad state: ElmBleSource not connected
+23:44:54.510 22416D !! Bad state: ElmBleSource not connected
+23:44:54.510 22416E !! Bad state: ElmBleSource not connected
+23:44:54.510 224127 !! Bad state: ElmBleSource not connected
+23:44:54.510 224124 !! Bad state: ElmBleSource not connected
+23:44:54.510 2240E5 !! Bad state: ElmBleSource not connected
+23:44:54.510 2240E6 !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:54.510 224149 !! Bad state: ElmBleSource not connected
+23:44:54.510 22451D !! Bad state: ElmBleSource not connected
+23:44:54.510 22434F !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:54.510 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:54.511 22448F !! Bad state: ElmBleSource not connected
+23:44:56.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:56.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:44:56.511 22416C !! Bad state: ElmBleSource not connected
+23:44:56.511 22416D !! Bad state: ElmBleSource not connected
+23:44:56.511 22416E !! Bad state: ElmBleSource not connected
+23:44:56.511 224127 !! Bad state: ElmBleSource not connected
+23:44:56.511 224124 !! Bad state: ElmBleSource not connected
+23:44:56.511 2240E5 !! Bad state: ElmBleSource not connected
+23:44:56.511 2240E6 !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:44:56.511 224149 !! Bad state: ElmBleSource not connected
+23:44:56.511 22451D !! Bad state: ElmBleSource not connected
+23:44:56.511 22434F !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:56.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:44:56.511 22448F !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:12.889 22416C !! Bad state: ElmBleSource not connected
+23:47:12.889 22416D !! Bad state: ElmBleSource not connected
+23:47:12.889 22416E !! Bad state: ElmBleSource not connected
+23:47:12.889 224127 !! Bad state: ElmBleSource not connected
+23:47:12.889 224124 !! Bad state: ElmBleSource not connected
+23:47:12.889 2240E5 !! Bad state: ElmBleSource not connected
+23:47:12.889 2240E6 !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:47:12.889 224149 !! Bad state: ElmBleSource not connected
+23:47:12.889 22451D !! Bad state: ElmBleSource not connected
+23:47:12.889 22434F !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:12.889 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:12.889 22448F !! Bad state: ElmBleSource not connected
+23:47:15.390 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:15.391 22416C !! Bad state: ElmBleSource not connected
+23:47:15.391 22416D !! Bad state: ElmBleSource not connected
+23:47:15.391 22416E !! Bad state: ElmBleSource not connected
+23:47:15.391 224127 !! Bad state: ElmBleSource not connected
+23:47:15.391 224124 !! Bad state: ElmBleSource not connected
+23:47:15.391 2240E5 !! Bad state: ElmBleSource not connected
+23:47:15.391 2240E6 !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:47:15.391 224149 !! Bad state: ElmBleSource not connected
+23:47:15.391 22451D !! Bad state: ElmBleSource not connected
+23:47:15.391 22434F !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:15.391 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:47:15.392 22448F !! Bad state: ElmBleSource not connected
+23:47:18.274 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:20.073 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:22.234 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:25.874 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:27.715 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:29.474 ATSH7DF !! Bad state: ElmBleSource not connected
+23:47:32.034 ATSH7DF !! Bad state: ElmBleSource not connected
+23:57:15.324 ATSH7DF !! Bad state: ElmBleSource not connected
+23:57:16.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:57:16.510 ATSH7DF !! Bad state: ElmBleSource not connected
+23:57:16.510 22416C !! Bad state: ElmBleSource not connected
+23:57:16.510 22416D !! Bad state: ElmBleSource not connected
+23:57:16.510 22416E !! Bad state: ElmBleSource not connected
+23:57:16.510 224127 !! Bad state: ElmBleSource not connected
+23:57:16.510 224124 !! Bad state: ElmBleSource not connected
+23:57:16.510 2240E5 !! Bad state: ElmBleSource not connected
+23:57:16.511 2240E6 !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+23:57:16.511 224149 !! Bad state: ElmBleSource not connected
+23:57:16.511 22451D !! Bad state: ElmBleSource not connected
+23:57:16.511 22434F !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:57:16.511 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+23:57:16.511 22448F !! Bad state: ElmBleSource not connected
+12:51:47.943 ATSH7DF !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH7DF !! Bad state: ElmBleSource not connected
+12:51:47.946 22416C !! Bad state: ElmBleSource not connected
+12:51:47.946 22416D !! Bad state: ElmBleSource not connected
+12:51:47.946 22416E !! Bad state: ElmBleSource not connected
+12:51:47.946 224127 !! Bad state: ElmBleSource not connected
+12:51:47.946 224124 !! Bad state: ElmBleSource not connected
+12:51:47.946 2240E5 !! Bad state: ElmBleSource not connected
+12:51:47.946 2240E6 !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+12:51:47.946 224149 !! Bad state: ElmBleSource not connected
+12:51:47.946 22451D !! Bad state: ElmBleSource not connected
+12:51:47.946 22434F !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:47.946 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:47.946 22448F !! Bad state: ElmBleSource not connected
+12:51:48.530 ATSH7DF !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH7DF !! Bad state: ElmBleSource not connected
+12:51:48.531 22416C !! Bad state: ElmBleSource not connected
+12:51:48.531 22416D !! Bad state: ElmBleSource not connected
+12:51:48.531 22416E !! Bad state: ElmBleSource not connected
+12:51:48.531 224127 !! Bad state: ElmBleSource not connected
+12:51:48.531 224124 !! Bad state: ElmBleSource not connected
+12:51:48.531 2240E5 !! Bad state: ElmBleSource not connected
+12:51:48.531 2240E6 !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA1DF1 !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA17F1 !! Bad state: ElmBleSource not connected
+12:51:48.531 224149 !! Bad state: ElmBleSource not connected
+12:51:48.531 22451D !! Bad state: ElmBleSource not connected
+12:51:48.531 22434F !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:48.531 ATSH18DA28F1 !! Bad state: ElmBleSource not connected
+12:51:48.531 22448F !! Bad state: ElmBleSource not connected
