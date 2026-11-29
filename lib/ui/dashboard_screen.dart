@@ -8,6 +8,7 @@ import '../engine/display_units.dart';
 import '../engine/soh_history.dart';
 import 'battery_visuals.dart';
 import 'capacity_screen.dart';
+import 'capture_note.dart';
 import 'captures_screen.dart';
 import 'drive_screen.dart';
 import 'report_screen.dart';
@@ -133,6 +134,7 @@ class DashboardScreen extends StatelessWidget {
       body: c.latest.isEmpty
           ? _WaitingState(failures: c.lastFailures)
           : _DashboardBody(controller: c),
+      floatingActionButton: const CaptureNoteButton(),
     );
   }
 }
@@ -263,7 +265,8 @@ class _DashboardBody extends StatelessWidget {
     ];
 
     return ListView(
-      padding: const EdgeInsets.all(12),
+      // Extra bottom room so the last card scrolls clear of the Note button.
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
       children: [
         for (final c in cards) ...[c, const SizedBox(height: 10)],
         for (final g in cardGroups.where(byGroup.containsKey)) ...[
