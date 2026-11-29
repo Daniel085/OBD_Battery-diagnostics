@@ -775,3 +775,69 @@ suspended (phone locked or put away). So the charge itself was not logged.
 Signal set v03 carries these. **Next:** a whole charge with the phone left
 unlocked in the car (or the Pi logger), and which charger the 11-28
 plug-in was, to pin down 4149; confirm J1979 on `18DB33F1` through the app.
+
+## 2026-11-29 — charge 41→75% (`captures/chg75_2026-11-29.txt`) and the first full drive log
+
+**Capacity: 92.8 Ah over a 34-point dash span → 273 Ah ≈ 96 kWh at the
+352.1 V nominal ≈ 94% of 102 kWh (dash rounding: 91–97%).**
+Pi logger (charge profile, ~45 s samples, no gap over 3 min). Dash 41% at
+plug-in (owner, 11:08), target 75%. Charging 11:08:20 → 15:11:17, mean
+22.9 A (21.3–24.6 A); the stop was a clean target stop (−21.55 → 0 A, no
+ramp, as on 11-14). Pack current is measured at the pack, so charger
+efficiency does not enter. The September sessions landed at ~99–100% with
+the same method; the two do not quite overlap, and one 34-point session is
+not evidence of a 6% loss. A 20→100% charge would cut the rounding error to
+about ±1%.
+
+`40E5` 25.5 → 21.3 °C, `40E6` 15.8 → 18.3 °C. `4149` 9.6 all session.
+
+**Short charge of 2026-11-28 (`captures/chg_2026-11-28.txt`): not usable for
+capacity.** Plugged in ~14:53 (end of the 14:47 phone session), the Pi only
+started at 15:39 and the car stopped charging at ~16:00: 7.9 Ah logged of an
+estimated ~27 Ah (~9% of the pack). `4149` read 16.0 at ~24 A DC.
+
+**Phone captures (app session recordings, Viecar, full signal set every
+~4 s):** `captures/2026112*_Cadillac-Lyriq-2025_session.txt`.
+- 11-27 23:43: car asleep, every read NO DATA / CAN ERROR, then the BLE link
+  dropped. The app kept polling a dead link and wrote ~580 "ElmBleSource not
+  connected" lines in one minute (also ~45 min of them after 14:53 on 11-28).
+  App bug: polling should stop when the link drops.
+- 11-28 12:51, 14:35, 14:47: three short drives (2–4 km each).
+- **11-29 09:21–09:50: 20.6 km drive, up to 108 km/h, 434 full polls.**
+  19.9 Ah out, 5.7 Ah regen, 14.2 Ah net ≈ 5.0 kWh at nominal ≈
+  24 kWh/100 km (2.6 mi/kWh). Current −286 … +295 A; it correlates with
+  longitudinal acceleration (r = 0.78), so the sign convention (positive =
+  discharge) holds while driving.
+
+**Register findings from the drives (the "re-test in Ready under load" the
+DID map asked for):**
+- **`2429` is NOT a constant.** It reads exactly 0x5806 = 352.09 V whenever
+  the car is stopped (101 of 117 zero-speed samples on 11-29; every parked
+  and charging sample since August, including both charges above) and
+  302–410 V while moving. It RISES with discharge and FALLS with regen
+  (fit ≈ 350 + 0.15 V/A, r = 0.84 on all four drives): the opposite of a
+  pack terminal voltage under load. So it is neither the rated voltage
+  (as the signal set says) nor live pack voltage; meaning unknown. Drive
+  mode multiplies current by it, so the drive kW reads ~10% high under hard
+  acceleration and low on regen.
+- **`4127` is not constant either:** 0x0418 = 32.75 °C parked/charging (as
+  since August), 21.6–22.6 °C through the 11-29 drive. Same pattern as
+  `2429`: a placeholder until the drive system is up.
+- **`4149` is not the EVSE pilot:** 38.8 A through every drive (nothing
+  plugged in), 16.0 at ~24 A DC on 11-28, 9.6 at ~23 A DC on 11-29.
+- **`434F` = 0x60 (56 °C) on 431 of 434 drive samples** (once each 47, 51,
+  53), 30 °C parked, while `40E5` read 29.5–36.6 °C and `40E6` 13.8–15.1 °C
+  on the same drive. Not a pack temperature that tracks the live sensors.
+  The OBDb/Cadillac-LYRIQ#25 maintainer asked about the 53–56 °C drive value.
+- **`416C`/`416D`/`416E`** stepped 50.68–51.14 V on the drive (often 0) and
+  barely moved at 290 A (r = 0.13 with current). Still not a live module
+  voltage.
+- **`451D` reads 0x29 = 41 in every populated sample since 11-28** (drives
+  and the 11-29 charge; it read 99 in August and 93 in September). A health
+  figure that falls 93 → 41 while the measured capacity is 94% is not SOH.
+  The app shows it as the BMS health figure and logs it in the SoH history;
+  that needs changing.
+- `4124` = 0x01A2 again.
+
+**Next:** fix the signal-set notes (`2429`, `4127`, `4149`, `451D`) and stop
+drive mode using `2429` for kW; stop the app reporting `451D` as SOH.
