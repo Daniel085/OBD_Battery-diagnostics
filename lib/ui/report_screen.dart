@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app/app_controller.dart';
 import '../engine/battery_health.dart';
 import 'report_pdf.dart';
+import 'share_sheet.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -55,8 +55,8 @@ class _ReportScreenState extends State<ReportScreen> {
               final text = v == 'json'
                   ? report.toJsonString()
                   : report.toReadingsCsv();
-              await Share.share(text,
-                  subject: 'Battery report ${report.vehicle}');
+              await shareFrom(context,
+                  text: text, subject: 'Battery report ${report.vehicle}');
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'csv', child: Text('Share CSV')),

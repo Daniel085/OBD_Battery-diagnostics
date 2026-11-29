@@ -2,9 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:share_plus/share_plus.dart' show XFile;
 
 import '../app/app_controller.dart';
+import 'share_sheet.dart';
 
 /// The captures kept on this phone (session recordings, signal-check reports,
 /// DID sweeps), newest first, with a way to send them on.
@@ -39,10 +40,11 @@ class _CapturesScreenState extends State<CapturesScreen> {
     if (mounted) setState(() => _files = sized);
   }
 
-  Future<void> _share(List<File> files) async {
+  Future<void> _share(BuildContext button, List<File> files) async {
     await context.read<AppController>().flushRecording();
-    await Share.shareXFiles([for (final f in files) XFile(f.path)],
-        subject: 'OBD captures');
+    if (!button.mounted) return;
+    await shareFrom(button,
+        files: [for (final f in files) XFile(f.path)], subject: 'OBD captures');
   }
 
   static String _name(File f) => f.uri.pathSegments.last;
@@ -81,10 +83,13 @@ class _CapturesScreenState extends State<CapturesScreen> {
         title: const Text('Captures'),
         actions: [
           if (files != null && files.isNotEmpty)
-            IconButton(
-              tooltip: 'Share all',
-              icon: const Icon(Icons.ios_share),
-              onPressed: () => _share([for (final (f, _) in files) f]),
+            Builder(
+              builder: (button) => IconButton(
+                tooltip: 'Share all',
+                icon: const Icon(Icons.ios_share),
+                onPressed: () =>
+                    _share(button, [for (final (f, _) in files) f]),
+              ),
             ),
         ],
       ),
@@ -122,10 +127,12 @@ class _CapturesScreenState extends State<CapturesScreen> {
                     subtitle: Text('$detail · ${_size(bytes)}'),
                     isThreeLine: true,
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(
-                        tooltip: 'Share',
-                        icon: const Icon(Icons.share),
-                        onPressed: () => _share([file]),
+                      Builder(
+                        builder: (button) => IconButton(
+                          tooltip: 'Share',
+                          icon: const Icon(Icons.share),
+                          onPressed: () => _share(button, [file]),
+                        ),
                       ),
                       if (!live)
                         IconButton(
