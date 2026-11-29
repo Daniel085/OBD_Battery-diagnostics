@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app/app_controller.dart';
 import '../engine/signal_set.dart';
 import '../tools/uds_scanner.dart';
+import 'share_sheet.dart';
 
 /// In-app surface for the reverse-engineering DID scanner (Phase 5). Sweeps a
 /// UDS 0x22 DID range on a target ECU and lists responders. Read-only.
@@ -187,11 +187,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
         title: const Text('DID Scanner (reverse engineering)'),
         actions: [
           if (_hits.isNotEmpty)
-            IconButton(
-              tooltip: 'Share results',
-              icon: const Icon(Icons.share),
-              onPressed: () => Share.share(_resultsCsv(),
-                  subject: 'DID scan ${_hdr.text} ${_start.text}-${_end.text}'),
+            Builder(
+              builder: (button) => IconButton(
+                tooltip: 'Share results',
+                icon: const Icon(Icons.share),
+                onPressed: () => shareFrom(button,
+                    text: _resultsCsv(),
+                    subject:
+                        'DID scan ${_hdr.text} ${_start.text}-${_end.text}'),
+              ),
             ),
         ],
       ),

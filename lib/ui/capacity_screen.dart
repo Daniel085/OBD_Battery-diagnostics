@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:share_plus/share_plus.dart' show XFile;
 
 import '../app/app_controller.dart';
 import '../engine/capacity_test.dart';
+import 'share_sheet.dart';
 
 /// The charge-session capacity test: coulomb-count a charge between two
 /// dash-read SOC endpoints and derive measured pack capacity + SOH.
@@ -40,8 +41,10 @@ class _CapacityScreenState extends State<CapacityScreen> {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/capacity_result.png');
     await file.writeAsBytes(bytes.buffer.asUint8List());
-    await Share.shareXFiles(
-      [XFile(file.path)],
+    if (!mounted) return;
+    await shareFrom(
+      _shareKey.currentContext ?? context,
+      files: [XFile(file.path)],
       text: 'EV battery capacity measured with OBD Battery Diagnostics',
     );
   }

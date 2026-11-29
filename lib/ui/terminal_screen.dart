@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../app/app_controller.dart';
+import 'share_sheet.dart';
 
 /// Raw ELM327 terminal: send arbitrary AT/OBD commands and see exactly what the
 /// adapter returns. This is the first thing to reach for when the dashboard is
@@ -101,11 +101,13 @@ class _TerminalScreenState extends State<TerminalScreen> {
                   ))),
             ),
           if (_log.isNotEmpty) ...[
-            IconButton(
-              tooltip: 'Share transcript',
-              icon: const Icon(Icons.share),
-              onPressed: () => Share.share(_transcript(),
-                  subject: 'OBD terminal transcript'),
+            Builder(
+              builder: (button) => IconButton(
+                tooltip: 'Share transcript',
+                icon: const Icon(Icons.share),
+                onPressed: () => shareFrom(button,
+                    text: _transcript(), subject: 'OBD terminal transcript'),
+              ),
             ),
             IconButton(
               tooltip: 'Clear',
