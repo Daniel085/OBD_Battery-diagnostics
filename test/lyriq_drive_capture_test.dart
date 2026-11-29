@@ -1,8 +1,10 @@
 /// The 2026-11-28 Lyriq drive, recorded by the app on the phone
 /// (captures/20261128-*_Cadillac-Lyriq-2025_session.txt), replayed poll by
 /// poll through the v03 signal set. These are the readings v03 was built
-/// from: 2429 moving against the current, 434F at 56 C with the car on,
-/// 4127 live until the car is off, 4149 held through the drive.
+/// from: 2429 moving against the current, 434F at raw 0x60 with the car on,
+/// 4127 live until the car is off, 4149 held through the drive. The second
+/// group replays the Pi logger's 2026-11-29 charge (captures/chg75_*):
+/// 4149 is not the pilot, 451D is not SOH, and the one 0x64 event.
 library;
 
 import 'dart:io';
@@ -58,14 +60,13 @@ void main() {
       expect(rest['HVBAT_2429'], closeTo(352.09, 0.01)); // the at-rest value
     });
 
-    test('434F reads 56 C with the car on while the coolant is ~30 C',
-        () async {
+    test('434F reads raw 0x60 with the car on and 0x46 parked', () async {
       final driving = await pollAt(second, '14:36:16');
-      expect(driving['HVBAT_TEMP_434F'], 56);
+      expect(driving['HVBAT_TEMP_434F'], 0x60); // was "56 C" as byte - 40
       expect(driving['HVBAT_TEMP_3'], closeTo(27.03, 0.01)); // 40E5
-      // Parked for the charge: back to the 30 C seen in every charge log.
+      // Parked for the charge: the 0x46 of nearly every charge sample.
       final parked = await pollAt(third, '14:53:00');
-      expect(parked['HVBAT_TEMP_434F'], 30);
+      expect(parked['HVBAT_TEMP_434F'], 0x46);
     });
 
     test('4127 is live with the car on and reads 0x0418 once it is off',
@@ -79,7 +80,8 @@ void main() {
           closeTo(32.75, 0.001));
     });
 
-    test('4149 holds 38.8 A through the drive and changes at the plug-in',
+    test('4149 holds 38.8 A through the drive and changes at the plug-in '
+        '(it is not the pilot: 16.0 A while charging at ~24 A DC)',
         () async {
       expect((await pollAt(first, '12:53:10'))['EVSE_PILOT_CURRENT'],
           closeTo(38.8, 0.001));
@@ -106,6 +108,67 @@ void main() {
           (c) => c.signals.any((s) => s.id == 'VEHICLE_SPEED'));
       expect(speed.hdr, '18DB33F1');
       expect(speed.rax, '18DAF117');
+    });
+  });
+
+  group('2026-11-29 charge (Pi logger)', () {
+    // One line per sample: "HH:MM:SS 17.2414=<reply> 4149=<reply> ...".
+    final lines = File('captures/chg75_2026-11-29.txt')
+        .readAsLinesSync()
+        .where((l) => RegExp(r'^\d\d:\d\d:\d\d ').hasMatch(l))
+        .toList();
+
+    Map<String, String> replies(String time) {
+      final line = lines.firstWhere((l) => l.startsWith(time));
+      return {
+        for (final m in RegExp(r'(\S+?)=(\S+)').allMatches(line.substring(9)))
+          m.group(1)!.replaceFirst('17.', ''): m.group(2)!,
+      };
+    }
+
+    Future<Map<String, double>> sample(String time) async {
+      final source = ReplaySource({
+        for (final MapEntry(:key, :value) in replies(time).entries)
+          '22$key': '$value\r>',
+      });
+      await source.connect();
+      final readings = await DiagnosticsClient(source, set).readAll();
+      return {for (final r in readings.entries) r.key: r.value.value};
+    }
+
+    test('4149 reads 9.6 A while the pack takes ~23 A: not the pilot',
+        () async {
+      final mid = await sample('12:29:21');
+      expect(mid['HVBAT_CURRENT'], closeTo(-22.75, 0.01));
+      expect(mid['EVSE_PILOT_CURRENT'], closeTo(9.6, 0.001));
+    });
+
+    test('451D reads 41 while charging, with capacity measured at 94 %',
+        () async {
+      expect((await sample('12:29:21'))['HVBAT_451D'], 41);
+    });
+
+    test('434F, 443C and 4441 read 0x64 together for one sample', () async {
+      String byte(Map<String, String> r, String did) =>
+          r[did]!.substring(r[did]!.indexOf('62$did') + 6);
+      final event = replies('15:08:18');
+      expect(byte(event, '443C'), '64');
+      expect(byte(event, '4441'), '64');
+      expect((await sample('15:08:18'))['HVBAT_TEMP_434F'], 0x64);
+      final next = replies('15:09:03');
+      expect(byte(next, '443C'), '00');
+      expect((await sample('15:09:03'))['HVBAT_TEMP_434F'], 0x46);
+    });
+
+    test('44C0 as raw - 40 falls with the coolant at a block refresh',
+        () async {
+      final before = await sample('11:06:51');
+      final after = await sample('12:29:21');
+      expect([for (var i = 1; i <= 4; i++) before['HVBAT_44C0_$i']],
+          [26, 25, 20, 19]);
+      expect([for (var i = 1; i <= 4; i++) after['HVBAT_44C0_$i']],
+          [23, 24, 18, 18]);
+      expect(after['HVBAT_TEMP_3']!, lessThan(before['HVBAT_TEMP_3']!));
     });
   });
 }

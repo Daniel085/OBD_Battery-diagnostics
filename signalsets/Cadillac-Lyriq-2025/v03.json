@@ -4,7 +4,7 @@
   "description": "2025 Cadillac Lyriq (GM Ultium) diagnostics. 29-bit CAN (ISO 15765-4, ATSP7; 11-bit is gateway-blocked). Confirmed on-vehicle: pack CURRENT (ECU 17), live battery/coolant temps (40E5, 40E6), odometer. Not what v02 assumed (2026-11-28 drive): 2429 is not the nominal voltage, 434F is not the pack temperature, 4149 is not a live pilot, and 416C-E are not module voltages; see each command. SOC / live pack voltage / per-cell voltages / capacity registers are on gateway-blocked ECUs (CB and the cell monitor) and are NOT reachable via the OBD port; capacity is instead measured by coulomb-counting a charge between target cutoffs (measured 292 Ah / ~103 kWh = ~100% SOH on 2026-08-15). See docs/lyriq-did-map.md and docs/lyriq-re-log.md.",
   "provenance": {
     "derivedFrom": "Live 2025 Lyriq (VIN 1GYKPTRL5SZ302606) via a Pi BLE bridge + Viecar ELM327 clone, cross-referenced with the community OBDb database and the Chevy Bolt PID set (partial Ultium crossover: 2414 current family + 434F temp carry over; 41A3 capacity / 8334 & 43AF SOC do NOT — rejected in every vehicle mode). See docs/lyriq-re-log.md.",
-    "confidence": "CONFIRMED on-vehicle: protocol, ECU map, pack current (17.2414 s16/20 A, sign checked both directions; -201..+174 A on the 2026-11-28 drive), live temps 40.40E5/40E6 /32, odometer (40.448F /64 km vs dash), 12V rail (33E5 /10, multi-ECU), wheel speed (28.4A7A km/h, matches the odometer). UNKNOWN MEANING: 17.2429 (352.09 V at rest, 313-393 V moving against the current; not nominal, not terminal voltage), 40.4127 (live only with the car on, 0x0418 = off), 40.434F (56 C with the car on, 30 C parked; not the pack), 40.4149 (held from the last charge, not live), 40.416C-E (0 or ~51 V, never move under load). NOT LIVE: 40.4124 (0x01A2 since September). NOT available via port: SOC, live pack V, per-cell V, GM capacity register (gateway-blocked; DoIP candidate). Register availability is wake-mode-dependent: unattended charging = sparse ECU 40. v02 -> v03 (2026-11-29, from captures/20261128-*_Cadillac-Lyriq-2025_session.txt): J1979 moved to 18DB33F1/ECU 17; 2429 renamed HVBAT_2429 and 434F renamed HVBAT_TEMP_434F, both out of the app's power and temperature logic; notes for 4127, 4149, 416C-E. History: CONFIRMED on-vehicle: protocol, ECU map, pack current (17.2414 s16/20 A, sign checked both directions), nominal pack V (17.2429 /64), live temps 40.40E5/40E6 /32, odometer (40.448F /64 km vs dash), 12V rail (33E5 /10, multi-ECU). UNVERIFIED: module voltages 40.416C-E /100 (51.08 V frozen for 3 h of ~21 A charging on 2026-09-27), EVSE pilot 40.4149 /10 (16.0 then 9.6 A against a ~39 A pilot implied by 9.4 kW AC), pack temp 40.434F -40 (intermittent; raw 0 = no value). NOT LIVE: 40.4127 (constant 32.75 C on this car since August; another 2025 read 7.31 C) and 40.4124 (latched per session: 0x03DC on 08-14, 0x01A2 for all of 09-24 and 09-27). NOT available via port: SOC, live pack V, per-cell V, GM capacity register (gateway-blocked; DoIP candidate). Register availability is wake-mode-dependent: unattended charging = sparse ECU 40. v01 -> v02 (2026-11-08, from captures/chg100_2026-09-27.txt): demoted 4124 out of the temperature group, marked 416C-E and 4149 unverified, 434F raw 0 is now null (nullmin), 44C0 dropped as an SOC candidate. 2026-11-14: 4127 and 4124 units marked unverified (celsius?) so the app shows them as read, never converted to Fahrenheit, until we know what they are.",
+    "confidence": "CONFIRMED on-vehicle: protocol, ECU map, pack current (17.2414 s16/20 A, sign checked both directions; -201..+174 A on the 2026-11-28 drive), live temps 40.40E5/40E6 /32, odometer (40.448F /64 km vs dash), 12V rail (33E5 /10, multi-ECU), wheel speed (28.4A7A km/h, matches the odometer). CONFIRMED 2026-11-28: longitudinal acceleration (28.4C30) and wheel speed against wheel-speed change and the odometer. UNKNOWN MEANING: 40.451D (99 -> 93 -> 41 with capacity at 94 %; out of the SoH history), 28.4C2D steering (scale ~5x too large), 17.2429 (352.09 V at rest, 313-393 V moving against the current; not nominal, not terminal voltage), 40.4127 (live only with the car on, 0x0418 = off), 40.434F (raw 0x60 driving, 0x46 parked, 0x64 with 443C/4441; shown raw), 40.4149 (changes at charge events; not the pilot, live or held), 40.416C-E (0 or ~51 V, never move under load). NOT LIVE: 40.4124 (0x01A2 since September). NOT available via port: SOC, live pack V, per-cell V, GM capacity register (gateway-blocked; DoIP candidate). Register availability is wake-mode-dependent: unattended charging = sparse ECU 40. v02 -> v03 (2026-11-29, from captures/20261128-*_Cadillac-Lyriq-2025_session.txt): J1979 moved to 18DB33F1/ECU 17; 2429 renamed HVBAT_2429 and 434F renamed HVBAT_TEMP_434F, both out of the app's power and temperature logic; notes for 4127, 4149, 416C-E. History: CONFIRMED on-vehicle: protocol, ECU map, pack current (17.2414 s16/20 A, sign checked both directions), nominal pack V (17.2429 /64), live temps 40.40E5/40E6 /32, odometer (40.448F /64 km vs dash), 12V rail (33E5 /10, multi-ECU). UNVERIFIED: module voltages 40.416C-E /100 (51.08 V frozen for 3 h of ~21 A charging on 2026-09-27), EVSE pilot 40.4149 /10 (16.0 then 9.6 A against a ~39 A pilot implied by 9.4 kW AC), pack temp 40.434F -40 (intermittent; raw 0 = no value). NOT LIVE: 40.4127 (constant 32.75 C on this car since August; another 2025 read 7.31 C) and 40.4124 (latched per session: 0x03DC on 08-14, 0x01A2 for all of 09-24 and 09-27). NOT available via port: SOC, live pack V, per-cell V, GM capacity register (gateway-blocked; DoIP candidate). Register availability is wake-mode-dependent: unattended charging = sparse ECU 40. v01 -> v02 (2026-11-08, from captures/chg100_2026-09-27.txt): demoted 4124 out of the temperature group, marked 416C-E and 4149 unverified, 434F raw 0 is now null (nullmin), 44C0 dropped as an SOC candidate. 2026-11-14: 4127 and 4124 units marked unverified (celsius?) so the app shows them as read, never converted to Fahrenheit, until we know what they are. 2026-11-29 amendment (captures/chg75_2026-11-29.txt, chg_2026-11-28.txt, the 11-28 drive): 451D renamed HVBAT_451D (not SOH); 434F shown as a raw byte; 4149 not a pilot; 4C30 and 4A7A confirmed; 4C2D scale flagged; 44C0 added as an unverified candidate (four temperatures?).",
     "license": "Battery signals cross-referenced with OBDb/Cadillac-LYRIQ (CC BY-SA). J1979 signals are public-domain."
   },
   "protocol": {
@@ -283,7 +283,7 @@
           }
         }
       ],
-      "_notNominal": "2026-11-28 drive (captures/20261128-*_Cadillac-Lyriq-2025_session.txt): 0x5806 (352.09 V) whenever the car is at rest, as in every earlier capture, but 313-393 V while driving: 383 V at +79 A, 314 V at -155 A, 323 V at -201 A. A pack terminal voltage sags under discharge and rises under charge; this does the opposite, so it is neither the nominal nor the live pack voltage. Meaning unknown. Renamed from HVBAT_NOMINAL_VOLTAGE so the app no longer uses it for power (kW now uses pack.nominalVoltage) or shows it as the pack voltage.",
+      "_notNominal": "2026-11-28 drive (captures/20261128-*_Cadillac-Lyriq-2025_session.txt): 0x5806 (352.09 V) whenever the car is at rest, as in every earlier capture, but 313-393 V while driving: 383 V at +79 A, 314 V at -155 A, 323 V at -201 A. A pack terminal voltage sags under discharge and rises under charge; this does the opposite, so it is neither the nominal nor the live pack voltage. Meaning unknown. Renamed from HVBAT_NOMINAL_VOLTAGE so the app no longer uses it for power (kW now uses pack.nominalVoltage) or shows it as the pack voltage. Follows vehicle acceleration (r = 0.90, from wheel-speed change) more closely than current (r = 0.84): fit 352.8 V + 119 V per g + 0.075 V/A. Reads exactly 0x5806 when the car is stopped or off (it snapped to it at the 11-28 car-off), 356-360 V stopped with the car on just before. Behaves more like an acceleration or torque request than a voltage.",
       "_v02note": "v02: constant 0x5806/64 = 352.1 V at 70 % charging and 80 % Ready, read as nominal pack voltage. Copies at 2428/242D/2434/2489."
     },
     {
@@ -296,20 +296,19 @@
       "signals": [
         {
           "id": "EVSE_PILOT_CURRENT",
-          "name": "EVSE current 4149 (A, held from the last charge; unverified)",
+          "name": "HV value 4149 (A?, changes at charge events; not the pilot)",
           "group": "charging",
           "fmt": {
             "bix": 0,
             "len": 16,
             "div": 10,
-            "unit": "amps"
+            "unit": "amps?"
           }
         }
       ],
-      "_v03": "2026-11-28 (captures/20261128-*_Cadillac-Lyriq-2025_session.txt): read 38.8 A through all three drives with no charger connected, then 16.4 A ~12 s after the car was switched off at the plug-in (14:52:55). So it is not a live pilot reading: it is set at a charge event and held through drives. Possibly the pilot of the last charge; which charger the 14:52 plug-in was is not recorded yet."
+      "_v03": "2026-11-28/29: 38.8 A through every drive with no charger connected; 16.4 A ~12 s after the 11-28 plug-in, 16.0 A while the pack then took ~24 A (~8.5 kW, chg_2026-11-28.txt), and 9.6 A all through the 11-29 charge (captures/chg75_2026-11-29.txt). A 16 A pilot allows ~3.8 kW at 240 V, so this is not the pilot, live or held. Changes at charge events and holds; meaning unknown."
     },
     {
-      "_confirmed": "on-vehicle 2026-09-14/17: reads 0x5D=93 steady. SOC-INDEPENDENT (93 at 73% SOC and again at a true 100% charge), so it is a battery-health figure, not a charge level. Only populates VEHICLE-ON (Ready); reads 0x00 in unattended-charging sparse mode, and needs ~5 min in Ready to converge after wake. Distinct from our coulomb-counted capacity (~100% of gross) — likely a conservative/spec-discounted controller SOH. See docs/lyriq-re-log.md.",
       "hdr": "18DA40F1",
       "rax": "18DAF140",
       "cmd": {
@@ -317,17 +316,19 @@
       },
       "signals": [
         {
-          "id": "HVBAT_BMS_HEALTH_INDEX",
-          "name": "BMS health index (451D) — unverified as SOH",
-          "group": "summary",
+          "id": "HVBAT_451D",
+          "name": "HV value 451D (not SOH; 99 → 93 → 41 since August)",
+          "group": "other",
           "fmt": {
             "bix": 0,
             "len": 8,
             "max": 100,
-            "unit": "percent"
+            "unit": "percent?"
           }
         }
-      ]
+      ],
+      "_notSoh": "Read 99 (2026-08), 93 (2026-09) and 41 in every populated sample since 2026-11-28 (drives and the 11-29 charge, captures/chg75_2026-11-29.txt), while the coulomb-counted capacity on 11-29 was 94 %. Not SOH. Reads 0 on some charges (11-28). Renamed from HVBAT_BMS_HEALTH_INDEX so the app no longer shows it as the BMS health figure or saves it in the SoH history. Meaning unknown.",
+      "_v02note": "on-vehicle 2026-09-14/17: reads 0x5D=93 steady. SOC-INDEPENDENT (93 at 73% SOC and again at a true 100% charge), so it is a battery-health figure, not a charge level. Only populates VEHICLE-ON (Ready); reads 0x00 in unattended-charging sparse mode, and needs ~5 min in Ready to converge after wake. Distinct from our coulomb-counted capacity (~100% of gross) — likely a conservative/spec-discounted controller SOH. See docs/lyriq-re-log.md."
     },
     {
       "_onVehicle": "on-vehicle 2026-08-14: 0x46=70, raw-40=30C, fits temp cluster. 2026-09-27: raw 0x00 (-40 C) in most charging samples; 66 non-zero reads of 43/52/62/70 raw (3-30 C). Raw 0 means no value -> nullmin -40. The 53-56 C seen while driving on 09-24 is unexplained. Another 2025 LYRIQ (OBDb/Cadillac-LYRIQ#24 test data, one reply, conditions unknown) read 0x64 (60 C).",
@@ -339,18 +340,72 @@
       "signals": [
         {
           "id": "HVBAT_TEMP_434F",
-          "name": "Temperature 434F (°C?, 56 with the car on; not pack)",
+          "name": "HV value 434F (raw; 0x60 driving, 0x46 parked; not a temperature)",
+          "group": "other",
+          "fmt": {
+            "bix": 0,
+            "len": 8,
+            "unit": "code",
+            "nullmin": 0
+          }
+        }
+      ],
+      "_v03": "2026-11-28 drive (captures/20261128-*_Cadillac-Lyriq-2025_session.txt): raw 0x60 (56 C) through all three drives, 51-55 C at stops, and 0x46 (30 C) from the moment the car was parked for the charge (14:52:23). Coolant (40E5) read 27-31 C over the same drives, so 56 C is unlikely to be the pack. The other 2025 LYRIQ read 0x64 (60 C), also with a 97 km/h speed in its captures. Moved out of the temperature group (like 4127/4124) and renamed from HVBAT_TEMP_MAIN so it cannot become the pack maximum.",
+      "_v03b": "Charge of 2026-11-29 (captures/chg75_2026-11-29.txt): raw 0x64 for one sample at 15:08:18, in the same sample 443C and 4441 read 0x64 (100); back to 0x46 next sample. Raw values: 0x00 none, 0x46 parked/charging, 0x60 driving, 0x64 with the 443C/4441 event, and 0x5F -> 0x46 in 4 s when parking. Reads like a status or percent byte, not a temperature: v03 shows it raw (the other 2025's \"60 C\" in OBDb #24 is raw 0x64)."
+    },
+    {
+      "_candidate": "Not SOC (57 flat for 9 h while 203.5 Ah went in, 2026-09-27). As raw - 40 it reads 17-26 C in every log, the coolant range, bytes 1-2 ~5 C warmer than 3-4; on 11-29 it fell 26/25/20/19 -> 23/24/18/18 while 40E5 fell 25.5 -> 21 (captures/chg75_2026-11-29.txt). Changes only at block refreshes (with 441F/44C1/44C5) and held overnight, so a snapshot. Read here, unverified, to see whether it moves on a drive.",
+      "hdr": "18DA40F1",
+      "rax": "18DAF140",
+      "cmd": {
+        "22": "44C0"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_44C0_1",
+          "name": "HV value 44C0 byte 1 (°C? raw − 40; unverified)",
           "group": "other",
           "fmt": {
             "bix": 0,
             "len": 8,
             "add": -40,
-            "unit": "celsius?",
-            "nullmin": -40
+            "unit": "celsius?"
+          }
+        },
+        {
+          "id": "HVBAT_44C0_2",
+          "name": "HV value 44C0 byte 2 (°C? raw − 40; unverified)",
+          "group": "other",
+          "fmt": {
+            "bix": 8,
+            "len": 8,
+            "add": -40,
+            "unit": "celsius?"
+          }
+        },
+        {
+          "id": "HVBAT_44C0_3",
+          "name": "HV value 44C0 byte 3 (°C? raw − 40; unverified)",
+          "group": "other",
+          "fmt": {
+            "bix": 16,
+            "len": 8,
+            "add": -40,
+            "unit": "celsius?"
+          }
+        },
+        {
+          "id": "HVBAT_44C0_4",
+          "name": "HV value 44C0 byte 4 (°C? raw − 40; unverified)",
+          "group": "other",
+          "fmt": {
+            "bix": 24,
+            "len": 8,
+            "add": -40,
+            "unit": "celsius?"
           }
         }
-      ],
-      "_v03": "2026-11-28 drive (captures/20261128-*_Cadillac-Lyriq-2025_session.txt): raw 0x60 (56 C) through all three drives, 51-55 C at stops, and 0x46 (30 C) from the moment the car was parked for the charge (14:52:23). Coolant (40E5) read 27-31 C over the same drives, so 56 C is unlikely to be the pack. The other 2025 LYRIQ read 0x64 (60 C), also with a 97 km/h speed in its captures. Moved out of the temperature group (like 4127/4124) and renamed from HVBAT_TEMP_MAIN so it cannot become the pack maximum."
+      ]
     },
     {
       "_source": "OBDb DA28.224A7A (0x64=100 -> direct); addressing 18DA28F1/18DAF128",
@@ -400,7 +455,8 @@
             "unit": "km/h"
           }
         }
-      ]
+      ],
+      "_confirmed": "on-vehicle 2026-11-28 drive: byte 0 km/h matches the odometer (3.14 km in 148 s = 76 km/h vs a 75 km/h average); the four wheels within 4 km/h."
     },
     {
       "_source": "OBDb DA28.224C2F samples: FF50=-0.28033, FFFC=-0.00637 -> s16/627.9",
@@ -444,7 +500,8 @@
             "unit": "g"
           }
         }
-      ]
+      ],
+      "_confirmed": "on-vehicle 2026-11-28 drive: matches the acceleration from wheel-speed change (r = 0.78, -0.23..+0.15 g vs -0.22..+0.15 g); scale and sign hold."
     },
     {
       "_source": "OBDb DA28.224C2D (steering angle) - formula UNVERIFIED, s16/scale TBD; verify on-car",
@@ -456,17 +513,18 @@
       "signals": [
         {
           "id": "STEERING_ANGLE",
-          "name": "Steering wheel angle",
+          "name": "Steering wheel angle (scale unverified, /10 reads ~5x too large)",
           "group": "dynamics",
           "fmt": {
             "bix": 0,
             "len": 16,
             "sign": true,
             "div": 10,
-            "unit": "degrees"
+            "unit": "degrees?"
           }
         }
-      ]
+      ],
+      "_scaleWrong": "2026-11-28 drive: raw up to +/-27,616 while parking, which is +/-2,760 deg at /10; a steering wheel turns about +/-500 deg. Tracks the wheel (largest at parking speeds) but the scale is wrong. Check: full lock each way while parked."
     },
     {
       "_confirmed": "on-vehicle 2026-08-15: u32/64 = km, verified against dash (0x001EFE52/64 = 31,737 km = 19,720 mi exact). Answered by ECU 40 directly (415B is the same register). Frozen while parked AND while charging (it is distance, not energy).",

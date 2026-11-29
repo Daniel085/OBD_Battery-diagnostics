@@ -841,3 +841,41 @@ DID map asked for):**
 
 **Next:** fix the signal-set notes (`2429`, `4127`, `4149`, `451D`) and stop
 drive mode using `2429` for kW; stop the app reporting `451D` as SOH.
+
+## 2026-11-29 (later) — every register in the two Pi charge logs; v03 amended
+
+Re-read of `captures/chg75_2026-11-29.txt` and `captures/chg_2026-11-28.txt`
+register by register, plus the 11-28 phone drives against wheel speed.
+
+- **`4149` is not the pilot, held or live.** The 11-28 plug-in set it to
+  16.4 A before any current flowed, which looked like a pilot read at
+  plug-in. But it then read 16.0 A while the pack took ~24 A (~8.5 kW) and
+  9.6 A for all of the 11-29 charge; a 16 A pilot allows ~3.8 kW at 240 V.
+- **`434F` = `0x64` for one sample at 15:08:18 on 11-29, in the same sample
+  `443C` and `4441` read `0x64` (100)**, ~3 min before the 75 % target stop;
+  all three back the next sample. With `0x60` driving, `0x46` parked and a
+  4 s fall `0x5F` → `0x46` when parking, it reads like a status or percent
+  byte, not a temperature. The other 2025's "60 °C" (OBDb #24) is raw `0x64`.
+- **`443C`/`4441`** had only been seen at 100 in Ready (September); this is
+  the first non-zero pair during a charge.
+- **`44C0` candidate: four temperatures.** As raw − 40, 17–26 °C in every
+  log, bytes 1–2 ~5 °C warmer than 3–4; on 11-29 26/25/20/19 → 23/24/18/18
+  while `40E5` fell 25.5 → 21. Changes only at block refreshes (11:28, 11:29,
+  12:29, with `441F`/`44C1`/`44C5`) and held overnight from the 11-28 charge.
+  `44C1` (raw 31–44, also falling) unknown.
+- `451D` = 41 through the 11-29 charge (0 on 11-28's). `4127` populated once
+  during the charge (13.8 °C at 11:09:50).
+- 11-28 drives against wheel speed: `4C30` matches the acceleration from
+  wheel-speed change (r = 0.78, same ±0.2 g range): confirmed. Wheel speeds
+  agree within 4 km/h. `4C2D` steering reaches raw ±27,616 when parking =
+  ±2,760° at /10, about 5× a real lock: scale wrong. `2429` follows
+  acceleration (r = 0.90) more than current (r = 0.84) and snaps to exactly
+  `0x5806` at car-off.
+
+v03 amended: `451D` → `HVBAT_451D` (out of the SoH history and the BMS card),
+`434F` shown as a raw byte, `4149` → `amps?`, `4C30`/`4A7A` confirmed, `4C2D`
+→ `degrees?`, `44C0` read as four unverified bytes.
+
+**Next:** a drive with the amended set to see whether `44C0` moves; a full
+lock each way while parked for the `4C2D` scale; a whole charge logged.
+

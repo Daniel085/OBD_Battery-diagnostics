@@ -165,9 +165,9 @@ void main() {
       final controller = AppController();
       await controller.connectWithSource(SimulatedLyriqSource(), lyriq,
           demo: true);
-      await firstPoll(controller, 'HVBAT_BMS_HEALTH_INDEX');
+      await firstPoll(controller, 'HVBAT_451D');
       expect(controller.isDemo, isTrue);
-      expect(controller.latest['HVBAT_BMS_HEALTH_INDEX']!.value, 93);
+      expect(controller.latest['HVBAT_451D']!.value, 93);
       expect(controller.sohHistory.entries, isEmpty);
       await controller.disconnect();
       controller.dispose();
@@ -181,7 +181,7 @@ void main() {
       final controller = AppController();
       await controller.connectWithSource(SimulatedLyriqSource(), lyriq,
           demo: true);
-      await firstPoll(controller, 'HVBAT_BMS_HEALTH_INDEX');
+      await firstPoll(controller, 'HVBAT_451D');
       await controller.disconnect();
 
       await controller.connectWithSource(SimulatedBmwSource(), bmw);
@@ -189,7 +189,7 @@ void main() {
       await firstPoll(controller, 'HVBAT_SOH');
       await controller.disconnect();
 
-      expect(controller.latest.containsKey('HVBAT_BMS_HEALTH_INDEX'), isFalse);
+      expect(controller.latest.containsKey('HVBAT_451D'), isFalse);
       expect(controller.latest.containsKey('EVSE_PILOT_CURRENT'), isFalse);
       expect(
           controller.sohHistory.series('BMW-330e-2018', SohSource.bmsIndex),

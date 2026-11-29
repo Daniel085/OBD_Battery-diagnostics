@@ -75,7 +75,7 @@ void main() {
   });
 
   // v02 corrections from the 2026-09-27 charge (docs/lyriq-re-log.md).
-  test('434F raw 0 is "no value": the reading is dropped, not shown as -40 C',
+  test('434F is a raw byte; raw 0 is "no value" and is dropped',
       () async {
     final cmd = set.commands
         .firstWhere((c) => c.signals.any((s) => s.id == 'HVBAT_TEMP_434F'));
@@ -88,7 +88,8 @@ void main() {
     }
 
     expect(await readWith('00'), isEmpty);
-    expect(await readWith('46'), [30.0]);
+    expect(await readWith('46'), [70.0]); // raw, no longer byte - 40
+    expect(await readWith('64'), [100.0]);
   });
 
   test('not-live 4127 and 4124 stay in Celsius under any display setting', () {
@@ -97,7 +98,7 @@ void main() {
     for (final id in [
       'HVBAT_THERMAL_SETPOINT',
       'HVBAT_TEMP_4124_LATCHED',
-      'HVBAT_TEMP_434F'
+      'HVBAT_44C0_1'
     ]) {
       final unit = set.signalsById[id]!.fmt.unit!;
       expect(unit, 'celsius?', reason: id);
@@ -126,6 +127,12 @@ void main() {
       expect(s.name, contains('not live'));
       expect(s.group, 'other');
     }
-    expect(set.signalsById['EVSE_PILOT_CURRENT']!.name, contains('unverified'));
+    expect(set.signalsById['EVSE_PILOT_CURRENT']!.name, contains('not the pilot'));
+    expect(set.signalsById['EVSE_PILOT_CURRENT']!.fmt.unit, 'amps?');
+    // 451D is not SOH (41 with capacity at 94 %): out of the SoH history.
+    expect(set.signalsById.containsKey('HVBAT_BMS_HEALTH_INDEX'), isFalse);
+    expect(set.signalsById['HVBAT_451D']!.group, 'other');
+    expect(set.signalsById['HVBAT_TEMP_434F']!.fmt.unit, 'code');
+    expect(set.signalsById['STEERING_ANGLE']!.fmt.unit, 'degrees?');
   });
 }

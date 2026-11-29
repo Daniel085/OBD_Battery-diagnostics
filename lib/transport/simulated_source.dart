@@ -314,11 +314,11 @@ class SimulatedLyriqSource implements DataSource {
       ('40', '4124') => _u16(0x01A2), // latched 13.06 C, as on 09-24/09-27
       ('40', '40E5') => _u16(_drift(0x0366, 6)), // ~27.2 C
       ('40', '40E6') => _u16(_drift(0x0361, 6)),
-      ('40', '434F') => [25 + 40 + _rng.nextInt(2)], // byte-40 C
-      // Controller SOH register: 93 steady, as measured on the real car
-      // (SOC-independent — see docs/lyriq-re-log.md).
+      ('40', '434F') => [0x46], // raw byte; 0x46 parked/charging, as on the car
+      ('40', '44C0') => [0x42, 0x41, 0x3C, 0x3B], // 4 bytes, as on 11-29
+      // 451D: 93 as in September (41 since 2026-11-28; not SOH).
       ('40', '451D') => [93],
-      ('40', '4149') => _u16(0x0184), // EVSE pilot 38.8 A (9.3 kW)
+      ('40', '4149') => _u16(0x0184), // 38.8 A, as through the 11-28 drives
       ('40', '448F') => [0x00, 0x1E, 0xFE, 0x52], // odometer (=19,720 mi)
       // ECU 1D: 12V rail /10.
       ('1D', '33E5') => [0x84 + _rng.nextInt(2)], // ~13.2 V
