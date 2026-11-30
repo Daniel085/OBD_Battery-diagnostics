@@ -305,7 +305,7 @@ class SimulatedLyriqSource implements DataSource {
     final data = switch ((_ecu, did)) {
       // ECU 17 (Bolt-style powertrain analog): the crown jewels.
       ('17', '2414') => _s16(_chargeAmps()), // pack current, s16 /20
-      ('17', '2429') => _u16(0x5806), // nominal pack V constant 352.09
+      ('17', '2429') => _u16(0x5806), // 352.09: its value while the car is stopped
       // ECU 40 (energy summary).
       ('40', '416C') => _u16(_drift(0x13F4, 6)), // module V ~51.1
       ('40', '416D') => _u16(_drift(0x13EF, 6)),

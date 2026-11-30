@@ -12,7 +12,7 @@ import 'package:test/test.dart';
 void main() {
   late SignalSet set;
   setUpAll(() => set = SignalSet.parse(
-      File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync()));
+      File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync()));
 
   double decodeFromResponse(String id, List<int> message) {
     final cmd = set.commands.firstWhere((c) => c.signals.any((s) => s.id == id));
@@ -32,9 +32,9 @@ void main() {
     expect(v, closeTo(0.9, 0.001));
   });
 
-  test('nominal pack voltage decodes 5806 -> 352.09 V', () {
+  test('ECU 17 value 2429 decodes 5806 -> 352.09 (its value while stopped)', () {
     final v = decodeFromResponse(
-        'HVBAT_NOMINAL_VOLTAGE', [0x62, 0x24, 0x29, 0x58, 0x06]);
+        'PT_VALUE_2429', [0x62, 0x24, 0x29, 0x58, 0x06]);
     expect(v, closeTo(352.09, 0.01));
   });
 

@@ -26,8 +26,8 @@ class SignalSetRepository {
         note: 'Battery manager (SOC, SOH, cell V/temps) '
             '— confirmed on-vehicle'),
     VehicleEntry('Cadillac-Lyriq-2025', 'Cadillac Lyriq (2025, Ultium)',
-        'signalsets/Cadillac-Lyriq-2025/v02.json',
-        note: 'Pack current, temps, module voltages + '
+        'signalsets/Cadillac-Lyriq-2025/v03.json',
+        note: 'Pack current, temps, odometer + '
             'capacity test — confirmed on-vehicle'),
     // Imported from OBDb (tools/obdb-import); not read on a vehicle by us.
     VehicleEntry('Ford-F-150-Lightning-2022', 'Ford F-150 Lightning (2022–2025)',

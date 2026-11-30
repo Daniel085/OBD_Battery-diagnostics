@@ -220,7 +220,7 @@ void main() {
 
   test('normal addressing (Lyriq) never touches the reply wait', () async {
     final lyriq = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final source = _Recorder(SimulatedLyriqSource());
     await source.connect();
     final client = DiagnosticsClient(source, lyriq)..fastTiming = true;

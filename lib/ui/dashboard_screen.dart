@@ -158,7 +158,7 @@ class _DashboardBody extends StatelessWidget {
     // ---- Pack: charge ring + current / power / voltage --------------------
     final soc = r('HVBAT_SOC') ?? r('HVBAT_SOC_STD');
     final current = r('HVBAT_CURRENT');
-    final volts = r('HVBAT_VOLTAGE') ?? r('HVBAT_NOMINAL_VOLTAGE');
+    final volts = controller.packVolts;
     if (soc != null || current != null) {
       consumed.addAll([
         'HVBAT_SOC',
@@ -175,8 +175,8 @@ class _DashboardBody extends StatelessWidget {
         windowMax: r('HVBAT_SOC_WINDOW_MAX')?.value,
         cellSoc: r('HVBAT_CELL_SOC_AVG')?.value,
         current: current?.value,
-        volts: volts?.value,
-        voltsNominal: r('HVBAT_VOLTAGE') == null && volts != null,
+        volts: volts?.volts,
+        voltsNominal: volts?.nominal ?? false,
       ));
     }
 
@@ -617,8 +617,9 @@ class _HealthCard extends StatelessWidget {
       ));
     }
     if (bmsIndex != null) {
-      // Lyriq 451D: a CANDIDATE SOH. 0 means "not available" (sparse mode or
-      // not yet settled after wake), never "0 % healthy".
+      // A BMS health figure the vehicle reports but nobody has shown to be
+      // SOH. 0 means "not available" (sparse mode or not yet settled after
+      // wake), never "0 % healthy".
       final v = bmsIndex!.value;
       tiles.add(v <= 0 || v > 100
           ? const _HealthTile(
@@ -628,7 +629,7 @@ class _HealthCard extends StatelessWidget {
           : _HealthTile(
               label: 'BMS health index',
               value: '${v.toStringAsFixed(0)} %',
-              sub: '451D · unverified as SOH'));
+              sub: 'reported by the BMS · unverified as SOH'));
     }
 
     final styles = {

@@ -353,6 +353,25 @@ class AppController extends ChangeNotifier {
         : CapacityTestConfig(ratedKwh: kwh, nominalPackVoltage: volts);
   }
 
+  /// The pack voltage to turn current into power: the live reading when the
+  /// vehicle has one (`HVBAT_VOLTAGE`), else its nominal voltage (a
+  /// `HVBAT_NOMINAL_VOLTAGE` signal or the signal set's `pack` block).
+  /// `nominal` says which, for labels. Null when neither is known.
+  ({double volts, bool nominal})? get packVolts {
+    final live = latest['HVBAT_VOLTAGE']?.value;
+    if (live != null) return (volts: live, nominal: false);
+    final nominal =
+        latest['HVBAT_NOMINAL_VOLTAGE']?.value ?? _signalSet?.nominalVoltage;
+    return nominal == null ? null : (volts: nominal, nominal: true);
+  }
+
+  /// True when the transport reports its link gone (a BLE adapter dropped).
+  /// Every read after that fails, so polling must stop rather than retry.
+  bool get _linkLost {
+    final source = _source;
+    return source != null && !source.isConnected;
+  }
+
   /// False for a vehicle whose signal set lacks the pack data the capacity
   /// test grades against (it would otherwise grade against another car's).
   bool get capacityTestAvailable =>
@@ -554,8 +573,7 @@ class AppController extends ChangeNotifier {
     // drive profile prioritises current, so temp/volts may be stale but are
     // still useful. tempC uses the confirmed-live pack temp (40E5), not 4127
     // (a constant setpoint, per docs/lyriq-re-log.md).
-    final volts = latest['HVBAT_NOMINAL_VOLTAGE']?.value ??
-        latest['HVBAT_VOLTAGE']?.value;
+    final volts = packVolts?.volts;
     final temp = latest['HVBAT_TEMP_3']?.value ??
         latest['HVBAT_TEMP_MAIN']?.value ??
         latest['HVBAT_CELLTEMP_MAX']?.value;
@@ -604,9 +622,7 @@ class AppController extends ChangeNotifier {
           if (r.signal.id == 'HVBAT_CURRENT') current = r;
         }
         if (current != null) {
-          final volts = latest['HVBAT_NOMINAL_VOLTAGE']?.value ??
-              latest['HVBAT_VOLTAGE']?.value ??
-              _fallbackPackVolts;
+          final volts = packVolts?.volts ?? _fallbackPackVolts;
           final kw = current.value * volts / 1000;
           driveSession?.addSample(current.timestamp, kw);
           _recordDriveTick(current, kw);
@@ -615,7 +631,13 @@ class AppController extends ChangeNotifier {
         }
         await _readDriveExtras(client);
         notifyListeners();
-      } on CommandFailure {
+      } on CommandFailure catch (f) {
+        if (_linkLost) {
+          _driveMode = false;
+          client.fastTiming = false;
+          _linkDropped(details: '$f');
+          return;
+        }
         // Transient (bus busy, adapter hiccup): back off briefly, keep going.
         await Future<void>.delayed(const Duration(milliseconds: 200));
       } catch (e) {
@@ -922,6 +944,13 @@ class AppController extends ChangeNotifier {
       // Disconnected (or reconnected) while this poll was in flight: its
       // results belong to a connection that is gone.
       if (!identical(_client, client)) return;
+      // The link dropped: every read failed and so would every later poll
+      // (the 2026-11-27 recording filled with "not connected" lines).
+      if (_linkLost) {
+        _linkDropped(
+            details: lastFailures.isEmpty ? null : '${lastFailures.last}');
+        return;
+      }
       latest.addAll(readings);
       if (readings.isNotEmpty) {
         await sessionLog.add(LogSample.fromReadings(readings));
@@ -985,6 +1014,18 @@ class AppController extends ChangeNotifier {
       errorDetails = null;
     }
     notifyListeners();
+  }
+
+  /// The adapter's link is gone: stop polling and say so. Reconnecting
+  /// starts polling again.
+  void _linkDropped({String? details}) {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _fail(
+      'Lost the connection to the adapter — check it is still plugged in '
+      'and reconnect.',
+      details: details,
+    );
   }
 
   void _fail(String msg, {String? details}) {

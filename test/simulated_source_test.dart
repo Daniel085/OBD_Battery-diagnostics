@@ -58,7 +58,7 @@ void main() {
 
   test('simulated Lyriq source answers the ENTIRE Lyriq signal set', () async {
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final source = SimulatedLyriqSource();
     await source.connect();
     final client = DiagnosticsClient(source, set);
@@ -74,10 +74,10 @@ void main() {
 
     // The charge simulation: steady ~-22.75 A so the capacity test demos.
     expect(all['HVBAT_CURRENT']!.value, inInclusiveRange(-23.1, -22.4));
-    expect(all['HVBAT_NOMINAL_VOLTAGE']!.value, closeTo(352.09, 0.01));
+    expect(all['PT_VALUE_2429']!.value, closeTo(352.09, 0.01));
     expect(all['HVBAT_MODULE_V_1']!.value, inInclusiveRange(50.5, 51.5));
     expect(all['HVBAT_THERMAL_SETPOINT']!.value,
-        closeTo(32.75, 0.001)); // constant on the car
+        closeTo(32.75, 0.001)); // its parked value (live only while driving)
     expect(all['EVSE_PILOT_CURRENT']!.value, closeTo(38.8, 0.001));
     expect(all['ODOMETER']!.value, closeTo(31737.28, 0.1));
     expect(all['LV_RAIL_VOLTAGE']!.value, inInclusiveRange(13.1, 13.4));
