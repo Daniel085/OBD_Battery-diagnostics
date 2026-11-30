@@ -160,7 +160,7 @@ void main() {
     // Both health cards present and distinctly labeled — never merged.
     expect(find.text('BMS health index'), findsOneWidget);
     expect(find.text('93 %'), findsOneWidget);
-    expect(find.text('451D · unverified as SOH'), findsOneWidget);
+    expect(find.text('reported by the BMS · unverified as SOH'), findsOneWidget);
     expect(find.text('State of health'), findsOneWidget);
     controller.dispose();
   });
