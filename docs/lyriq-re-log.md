@@ -735,6 +735,47 @@ on a plain cutoff.
 `40E5`/`40E6` on a drive log before deciding whether to mark it unverified in
 the signal set and upstream.
 
+## 2026-11-28 — first drive logged by the phone app (`captures/20261128-*_session.txt`)
+
+Four app session recordings (Viecar clone, phone only). The 11-27 23:43
+session got NO DATA for every request (car asleep). On 11-28 there are
+about 17 min of polls over three drives (12:51-12:55, 14:35-14:40,
+14:47-14:53; up to 96 km/h, about 26 km) and the first 40 s after a
+plug-in at 14:52. **Each recording stops polling ~30 s after the car is
+switched off** and only logs a BLE error 7-97 min later: the app was
+suspended (phone locked or put away). So the charge itself was not logged.
+
+- `2414` current −201 … +174 A, positive while accelerating, negative in
+  regen. Sign confirmed again.
+- `2429` is **not nominal**: `0x5806` (352.09 V) at rest, as in every
+  earlier log, but 313-393 V while driving, rising with discharge (383 V at
+  +79 A) and falling with regen (314 V at −155 A). A terminal voltage does
+  the opposite. Meaning unknown; v03 stops using it for kW.
+- `434F` = `0x60` (56 °C) through all three drives, 51-55 at stops, while
+  `40E5` read 27-31 °C. Switched to `0x46` (30 °C) as the car was parked
+  for the charge (14:52:23), the value of nearly every charging sample
+  since September. Answers the 11-14 "Next": not the pack temperature, or
+  not with the car on. It matches the 60 °C in the other 2025's OBDb data.
+- `4127` is **live with the car on**: 19.3 → 14.7 (12:51-12:55), 8.4 → 7.7
+  (14:35-14:40), 16.0 → 13.4 (14:47-14:52), and `0x0418` (32.75) within
+  ~10 s of every car-off. So 32.75 is the off value, and the September
+  "constant since August" finding only saw the car off. Not a plain
+  temperature (7.7 at 14:39, 16.0 at 14:47). Retracts "not live".
+- `4149` = 38.8 A through every drive with no charger connected, then 16.4 A
+  ~12 s after the car-off at the plug-in. Set at a charge event and held
+  through drives; not a live pilot. Charger for the 14:52 plug-in unknown.
+- `416C`-`E` alternate between 0 and 50.7-51.1 V (non-zero mostly at stops)
+  and never moved more than 0.4 V at ±200 A. Not module voltages.
+- `4124` = `0x01A2` throughout (same since September). `451D` = 41.
+- Wheel speed `4A7A` byte 0 = km/h, matches the odometer (3.14 km in 148 s
+  = 76 km/h against a 75 km/h average reading).
+- J1979 `010D`/`0142` on `7DF`/`7E8`: NO DATA on every poll. The car is
+  29-bit; v03 moves them to `18DB33F1` with replies from ECU 17.
+
+Signal set v03 carries these. **Next:** a whole charge with the phone left
+unlocked in the car (or the Pi logger), and which charger the 11-28
+plug-in was, to pin down 4149; confirm J1979 on `18DB33F1` through the app.
+
 ## 2026-11-29 — charge 41→75% (`captures/chg75_2026-11-29.txt`) and the first full drive log
 
 **Capacity: 92.8 Ah over a 34-point dash span → 273 Ah ≈ 96 kWh at the
@@ -800,3 +841,41 @@ DID map asked for):**
 
 **Next:** fix the signal-set notes (`2429`, `4127`, `4149`, `451D`) and stop
 drive mode using `2429` for kW; stop the app reporting `451D` as SOH.
+
+## 2026-11-29 (later) — every register in the two Pi charge logs; v03 amended
+
+Re-read of `captures/chg75_2026-11-29.txt` and `captures/chg_2026-11-28.txt`
+register by register, plus the 11-28 phone drives against wheel speed.
+
+- **`4149` is not the pilot, held or live.** The 11-28 plug-in set it to
+  16.4 A before any current flowed, which looked like a pilot read at
+  plug-in. But it then read 16.0 A while the pack took ~24 A (~8.5 kW) and
+  9.6 A for all of the 11-29 charge; a 16 A pilot allows ~3.8 kW at 240 V.
+- **`434F` = `0x64` for one sample at 15:08:18 on 11-29, in the same sample
+  `443C` and `4441` read `0x64` (100)**, ~3 min before the 75 % target stop;
+  all three back the next sample. With `0x60` driving, `0x46` parked and a
+  4 s fall `0x5F` → `0x46` when parking, it reads like a status or percent
+  byte, not a temperature. The other 2025's "60 °C" (OBDb #24) is raw `0x64`.
+- **`443C`/`4441`** had only been seen at 100 in Ready (September); this is
+  the first non-zero pair during a charge.
+- **`44C0` candidate: four temperatures.** As raw − 40, 17–26 °C in every
+  log, bytes 1–2 ~5 °C warmer than 3–4; on 11-29 26/25/20/19 → 23/24/18/18
+  while `40E5` fell 25.5 → 21. Changes only at block refreshes (11:28, 11:29,
+  12:29, with `441F`/`44C1`/`44C5`) and held overnight from the 11-28 charge.
+  `44C1` (raw 31–44, also falling) unknown.
+- `451D` = 41 through the 11-29 charge (0 on 11-28's). `4127` populated once
+  during the charge (13.8 °C at 11:09:50).
+- 11-28 drives against wheel speed: `4C30` matches the acceleration from
+  wheel-speed change (r = 0.78, same ±0.2 g range): confirmed. Wheel speeds
+  agree within 4 km/h. `4C2D` steering reaches raw ±27,616 when parking =
+  ±2,760° at /10, about 5× a real lock: scale wrong. `2429` follows
+  acceleration (r = 0.90) more than current (r = 0.84) and snaps to exactly
+  `0x5806` at car-off.
+
+v03 amended: `451D` → `HVBAT_451D` (out of the SoH history and the BMS card),
+`434F` shown as a raw byte, `4149` → `amps?`, `4C30`/`4A7A` confirmed, `4C2D`
+→ `degrees?`, `44C0` read as four unverified bytes.
+
+**Next:** a drive with the amended set to see whether `44C0` moves; a full
+lock each way while parked for the `4C2D` scale; a whole charge logged.
+

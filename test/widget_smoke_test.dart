@@ -72,7 +72,7 @@ void main() {
     // Decode real readings through the full pipeline, then hand them to the
     // dashboard as the controller's latest snapshot.
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final source = SimulatedLyriqSource();
     await source.connect();
     final client = DiagnosticsClient(source, set);
@@ -97,22 +97,32 @@ void main() {
     expect(find.textContaining('Charging'), findsOneWidget);
     // Demoted signals render as sections, not heroes. DYNAMICS sits below
     // the test viewport's fold, so scroll it into view first.
-    // Module voltages collapse into one spread row in Cell balance.
-    await tester.scrollUntilVisible(
-        find.text('Module voltage (unverified)'), 200,
-        scrollable: find.byType(Scrollable).first);
-    expect(find.text('Module voltage (unverified)'), findsOneWidget);
-    expect(find.text('3 readings'), findsOneWidget);
+    // v03: 416C-E are not module voltages, so no Cell balance row for them.
+    expect(find.text('Module voltage (unverified)'), findsNothing);
     await tester.scrollUntilVisible(find.text('DYNAMICS'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('DYNAMICS'), findsOneWidget);
     controller.dispose();
   });
 
-  testWidgets('dashboard shows BMS SOH alongside measured, and never 0%',
+  // A vehicle whose BMS reports a health index. No shipped signal set does
+  // since Lyriq v03 (451D read 41 with capacity at 94 %, so it is not SOH),
+  // but the dashboard card stays generic.
+  final bmsSet = SignalSet.parse('''
+    {
+      "vehicle":"Test-BMS-index",
+      "protocol":{"canFormat":"29bit"},
+      "commands":[{
+        "hdr":"18DA40F1","rax":"18DAF140","cmd":{"22":"451D"},
+        "signals":[{"id":"HVBAT_BMS_HEALTH_INDEX","name":"BMS health index (451D) — unverified as SOH",
+          "group":"summary","fmt":{"bix":0,"len":8,"max":100,"unit":"percent"}}]
+      }]
+    }''');
+
+  testWidgets('Lyriq v03: 451D is not shown as a BMS health figure',
       (tester) async {
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final source = SimulatedLyriqSource();
     await source.connect();
     final client = DiagnosticsClient(source, set);
@@ -128,13 +138,30 @@ void main() {
       ),
     );
 
+    expect(find.text('BMS health index'), findsNothing);
+    expect(find.text('93 %'), findsNothing);
+    // No capacity test has run, so the measured card prompts for one.
+    expect(find.text('State of health'), findsOneWidget);
+    expect(find.text('run a capacity test'), findsOneWidget);
+    controller.dispose();
+  });
+
+  testWidgets('dashboard shows BMS SOH alongside measured, and never 0%',
+      (tester) async {
+    final controller = AppController();
+    controller.latest['HVBAT_BMS_HEALTH_INDEX'] = Reading(
+        bmsSet.signalsById['HVBAT_BMS_HEALTH_INDEX']!, 93, DateTime.now());
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppController>.value(
+        value: controller,
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
     // Both health cards present and distinctly labeled — never merged.
     expect(find.text('BMS health index'), findsOneWidget);
     expect(find.text('93 %'), findsOneWidget);
     expect(find.text('451D · unverified as SOH'), findsOneWidget);
-    // No capacity test has run, so the measured card prompts for one.
     expect(find.text('State of health'), findsOneWidget);
-    expect(find.text('run a capacity test'), findsOneWidget);
     controller.dispose();
   });
 
@@ -142,9 +169,7 @@ void main() {
       (tester) async {
     // 0 means sparse mode / not yet converged — showing "0 %" would read as a
     // dead battery. Must degrade to a dash.
-    final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
-    final sohSignal = set.signalsById['HVBAT_BMS_HEALTH_INDEX']!;
+    final sohSignal = bmsSet.signalsById['HVBAT_BMS_HEALTH_INDEX']!;
     final controller = AppController();
     controller.latest['HVBAT_BMS_HEALTH_INDEX'] =
         Reading(sohSignal, 0, DateTime.now());
@@ -582,7 +607,7 @@ void main() {
   testWidgets('drive screen has no motor card without motor signals',
       (tester) async {
     final set = SignalSet.parse(
-        File('signalsets/Cadillac-Lyriq-2025/v02.json').readAsStringSync());
+        File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
     final lyriq = SignalSetRepository.catalogue
         .firstWhere((v) => v.id == 'Cadillac-Lyriq-2025');
     final controller = AppController(repository: _FixedRepo(set));

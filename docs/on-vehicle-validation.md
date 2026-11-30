@@ -29,6 +29,13 @@ The HV-BMS DIDs are unknown; this is discovery, not validation.
 1. Prefer an **OBDLink CX/MX+** (29-bit multiframe). Select **Cadillac Lyriq**.
 2. Confirm the J1979 baseline (speed `010D`, 12V `0142`) responds — proves the
    transport works.
+   On this 29-bit car they answer on functional `18DB33F1` from ECU 17, not
+   on `7DF` (signal set v03).
+   **Keep the phone unlocked with the app in front** for the whole session:
+   a locked phone suspends the app and the recording stops (2026-11-28:
+   every recording stopped ~30 s after the car was switched off). Use the
+   dashboard's **Note** button to mark highway, hard acceleration, plug-in
+   and so on.
 3. Open the **DID Scanner**, enable **29-bit CAN**, set the GM battery-ECU
    tester/response ids, and sweep DID ranges in blocks. Record responders.
 4. Log candidate DID values while reading SOC % off the car's display; use the

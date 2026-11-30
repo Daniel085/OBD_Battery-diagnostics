@@ -553,7 +553,7 @@ class AppController extends ChangeNotifier {
     // Read whatever context signals the latest snapshot happens to hold; the
     // drive profile prioritises current, so temp/volts may be stale but are
     // still useful. tempC uses the confirmed-live pack temp (40E5), not 4127
-    // (a constant setpoint, per docs/lyriq-re-log.md).
+    // or 434F (meaning unknown, see docs/lyriq-re-log.md 2026-11-28).
     final volts = latest['HVBAT_NOMINAL_VOLTAGE']?.value ??
         latest['HVBAT_VOLTAGE']?.value;
     final temp = latest['HVBAT_TEMP_3']?.value ??
