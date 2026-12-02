@@ -66,17 +66,26 @@ class DisplayUnits {
       );
 
   /// Signal sets mark an unverified unit with a trailing `?` (`celsius?`):
-  /// a value we can scale but have not identified. Such a value is shown as
-  /// read and never converted, because converting it would claim we know
-  /// what it measures.
+  /// a value we can scale but have not identified. It is converted like its
+  /// base unit and keeps the mark (`°F?`), so the display follows the
+  /// user's choice without dropping the doubt. Converting adds no claim:
+  /// `°C?` and `°F?` say the same thing.
   static (String, String) _split(String unit) => unit.endsWith('?')
       ? (unit.substring(0, unit.length - 1), '?')
       : (unit, '');
 
   /// How a signal-set unit is displayed under these preferences: the display
-  /// unit and `display = value * scale + offset`. Null when shown as-is,
-  /// which includes every unverified unit.
-  ({String unit, double scale, double offset})? _rule(String unit) =>
+  /// unit (with any `?` mark kept) and `display = value * scale + offset`.
+  /// Null when shown as-is.
+  ({String unit, double scale, double offset})? _rule(String unit) {
+    final (base, mark) = _split(unit);
+    final rule = _baseRule(base);
+    return rule == null
+        ? null
+        : (unit: '${rule.unit}$mark', scale: rule.scale, offset: rule.offset);
+  }
+
+  ({String unit, double scale, double offset})? _baseRule(String unit) =>
       switch (unit) {
         'celsius' when temperature == TemperatureUnit.fahrenheit => (
             unit: 'fahrenheit',

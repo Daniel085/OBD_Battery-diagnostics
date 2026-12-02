@@ -39,15 +39,19 @@ void main() {
     }
   });
 
-  test('an unverified unit is shown as read, never converted', () {
-    // `celsius?` = scaled like a temperature but not identified as one.
-    expect(us.convert('celsius?', 10), 10);
-    expect(us.convertDelta('celsius?', 10), 10);
-    expect(us.unitFor('celsius?'), 'celsius?');
-    expect(us.symbolFor('celsius?'), '°C?');
+  test('an unverified unit follows the display choice and keeps its mark', () {
+    // `celsius?` = scaled like a temperature but not identified as one. The
+    // BMW motor temperatures showed °C? with °F selected (2026-12-01).
+    expect(us.convert('celsius?', 10), 50);
+    expect(us.convertDelta('celsius?', 10), 18);
+    expect(us.unitFor('celsius?'), 'fahrenheit?');
+    expect(us.symbolFor('celsius?'), '°F?');
     expect(c.symbolFor('celsius?'), '°C?');
-    expect(us.convert('km?', 100), 100);
-    expect(us.symbolFor('km/h?'), 'km/h?');
+    expect(c.convert('celsius?', 10), 10);
+    expect(us.convert('km?', 100), closeTo(62.137, 1e-3));
+    expect(us.symbolFor('km/h?'), 'mph?');
+    expect(us.convert('volts?', 12.5), 12.5);
+    expect(us.symbolFor('volts?'), 'V?');
   });
 
   test('symbols', () {

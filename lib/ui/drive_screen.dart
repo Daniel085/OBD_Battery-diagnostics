@@ -8,6 +8,7 @@ import '../engine/diagnostics_client.dart';
 import '../engine/display_units.dart';
 import '../engine/drive_record.dart';
 import '../engine/drive_session.dart';
+import 'connection_banner.dart';
 import 'share_sheet.dart';
 
 /// Drive mode: a live EV power meter. The poll loop switches to hammering the
@@ -69,7 +70,17 @@ class _DriveScreenState extends State<DriveScreen> {
             ),
         ],
       ),
-      body: _unsupported
+      body: Column(
+        children: [
+          const ConnectionBanner(),
+          Expanded(child: _body(c, s)),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(AppController c, DriveSession? s) {
+    return _unsupported
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
@@ -82,14 +93,22 @@ class _DriveScreenState extends State<DriveScreen> {
               ),
             )
           : s == null || s.sampleCount == 0
-              ? const Center(child: CircularProgressIndicator())
+              ? c.phase == ConnectionPhase.error
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text('No power samples were received before '
+                            'the connection stopped.',
+                            textAlign: TextAlign.center),
+                      ),
+                    )
+                  : const Center(child: CircularProgressIndicator())
               : Column(
                   children: [
                     _RecordBar(controller: c),
                     Expanded(child: _DriveBody(session: s, controller: c)),
                   ],
-                ),
-    );
+                );
   }
 }
 

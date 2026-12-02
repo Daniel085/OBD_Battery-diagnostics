@@ -160,7 +160,7 @@ void main() {
     // Both health cards present and distinctly labeled — never merged.
     expect(find.text('BMS health index'), findsOneWidget);
     expect(find.text('93 %'), findsOneWidget);
-    expect(find.text('451D · unverified as SOH'), findsOneWidget);
+    expect(find.text('reported by the BMS · unverified as SOH'), findsOneWidget);
     expect(find.text('State of health'), findsOneWidget);
     controller.dispose();
   });
@@ -593,11 +593,12 @@ void main() {
     expect(find.text('rpm?'), findsOneWidget);
     expect(find.text('Nm?'), findsNWidgets(2));
     expect(find.textContaining('has not been confirmed'), findsOneWidget);
-    // An unverified temperature is never converted.
+    // An unverified temperature follows the display unit and keeps its
+    // mark (the BMW motor temps showed °C? with °F on, 2026-12-01).
     controller.setTemperatureUnit(TemperatureUnit.fahrenheit);
     await tester.pump();
-    expect(find.text('°C?'), findsNWidgets(2));
-    expect(find.textContaining('°F'), findsNothing);
+    expect(find.text('°F?'), findsNWidgets(2));
+    expect(find.textContaining('°C'), findsNothing);
 
     await tester.runAsync(controller.disconnect);
     await tester.pumpWidget(const SizedBox());
