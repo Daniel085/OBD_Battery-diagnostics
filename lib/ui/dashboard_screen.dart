@@ -9,6 +9,7 @@ import '../engine/soh_history.dart';
 import 'battery_visuals.dart';
 import 'capacity_screen.dart';
 import 'capture_note.dart';
+import 'connection_banner.dart';
 import 'captures_screen.dart';
 import 'drive_screen.dart';
 import 'report_screen.dart';
@@ -131,9 +132,18 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: c.latest.isEmpty
-          ? _WaitingState(failures: c.lastFailures)
-          : _DashboardBody(controller: c),
+      body: Column(
+        children: [
+          const ConnectionBanner(),
+          Expanded(
+            child: c.latest.isEmpty
+                ? _WaitingState(
+                    failures: c.lastFailures,
+                    stopped: c.phase == ConnectionPhase.error)
+                : _DashboardBody(controller: c),
+          ),
+        ],
+      ),
       floatingActionButton: const CaptureNoteButton(),
     );
   }
@@ -856,9 +866,22 @@ class _ComputedRow extends StatelessWidget {
 
 class _WaitingState extends StatelessWidget {
   final List<CommandFailure> failures;
-  const _WaitingState({required this.failures});
+
+  /// The connection failed: nothing more will arrive, so no spinner (the
+  /// banner above says what happened).
+  final bool stopped;
+  const _WaitingState({required this.failures, this.stopped = false});
   @override
   Widget build(BuildContext context) {
+    if (stopped) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('No readings were received before the connection '
+              'stopped.', textAlign: TextAlign.center),
+        ),
+      );
+    }
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

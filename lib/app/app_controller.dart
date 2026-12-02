@@ -430,9 +430,6 @@ class AppController extends ChangeNotifier {
   /// the loop at absurd rates.
   static const _drivePollFloor = Duration(milliseconds: 50);
 
-  /// Nominal fallback if no pack-voltage signal has been read yet.
-  static const _fallbackPackVolts = 352.1;
-
   /// Signals with this id prefix (motor temperature, speed, torque) are read
   /// alongside pack current in drive mode, at a much lower rate.
   static const driveExtraPrefix = 'MOTOR_';
@@ -622,10 +619,14 @@ class AppController extends ChangeNotifier {
           if (r.signal.id == 'HVBAT_CURRENT') current = r;
         }
         if (current != null) {
-          final volts = packVolts?.volts ?? _fallbackPackVolts;
-          final kw = current.value * volts / 1000;
-          driveSession?.addSample(current.timestamp, kw);
-          _recordDriveTick(current, kw);
+          // No voltage yet (a live-only vehicle before its first full
+          // poll): no power figure, rather than another vehicle's volts.
+          final volts = packVolts?.volts;
+          if (volts != null) {
+            final kw = current.value * volts / 1000;
+            driveSession?.addSample(current.timestamp, kw);
+            _recordDriveTick(current, kw);
+          }
           // Drive-mode samples also serve an active capacity test.
           _feedCapacityTest({'HVBAT_CURRENT': current});
         }
@@ -859,6 +860,7 @@ class AppController extends ChangeNotifier {
       _fail('Select a vehicle first.');
       return;
     }
+    _reconnect = () => connectAndStart(device, bleConfig: bleConfig);
     stopScan();
     _beginConnection(demo: false);
     ElmBleSource? source;
@@ -905,6 +907,7 @@ class AppController extends ChangeNotifier {
   Future<void> connectWithSource(DataSource source, VehicleEntry vehicle,
       {bool demo = false}) async {
     selectedVehicle = vehicle;
+    _reconnect = () => connectWithSource(source, vehicle, demo: demo);
     _beginConnection(demo: demo);
     try {
       _setPhase(ConnectionPhase.connecting);
@@ -970,7 +973,42 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Connects again the way the last connection was made (same adapter,
+  /// same vehicle), after the link dropped or a read failed. Null before
+  /// any connection and after [disconnect].
+  Future<void> Function()? _reconnect;
+
+  /// The connection failed or dropped and can be retried in place, without
+  /// going back to the adapter list.
+  bool get canReconnect =>
+      _reconnect != null && phase == ConnectionPhase.error;
+
+  Future<void> reconnect() async {
+    final again = _reconnect;
+    if (again == null) return;
+    _driveMode = false;
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    try {
+      await _source?.disconnect();
+    } catch (_) {
+      // The old link is already gone; nothing to close.
+    }
+    await again();
+  }
+
+  /// When the newest value on screen was read; null with nothing read. After
+  /// a dropped link the screens say how old the values they still show are.
+  DateTime? get lastReadAt {
+    DateTime? newest;
+    for (final r in latest.values) {
+      if (newest == null || r.timestamp.isAfter(newest)) newest = r.timestamp;
+    }
+    return newest;
+  }
+
   Future<void> disconnect() async {
+    _reconnect = null;
     _driveMode = false;
     _pollTimer?.cancel();
     _pollTimer = null;
