@@ -593,11 +593,12 @@ void main() {
     expect(find.text('rpm?'), findsOneWidget);
     expect(find.text('Nm?'), findsNWidgets(2));
     expect(find.textContaining('has not been confirmed'), findsOneWidget);
-    // An unverified temperature is never converted.
+    // An unverified temperature follows the display unit and keeps its
+    // mark (the BMW motor temps showed °C? with °F on, 2026-12-01).
     controller.setTemperatureUnit(TemperatureUnit.fahrenheit);
     await tester.pump();
-    expect(find.text('°C?'), findsNWidgets(2));
-    expect(find.textContaining('°F'), findsNothing);
+    expect(find.text('°F?'), findsNWidgets(2));
+    expect(find.textContaining('°C'), findsNothing);
 
     await tester.runAsync(controller.disconnect);
     await tester.pumpWidget(const SizedBox());

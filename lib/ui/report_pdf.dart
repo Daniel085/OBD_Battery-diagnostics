@@ -23,8 +23,8 @@ PdfColor _severityColor(Severity s) {
   }
 }
 
-/// [units] sets how the readings table shows temperatures; the report's
-/// metrics keep their own named units.
+/// [units] sets how temperatures are shown, in the readings table and the
+/// temperature-spread metric.
 Future<Uint8List> buildReportPdf(HealthReport report,
     {DisplayUnits units = const DisplayUnits()}) async {
   final doc = pw.Document();
@@ -67,8 +67,8 @@ Future<Uint8List> buildReportPdf(HealthReport report,
           headers: const ['Metric', 'Value'],
           data: report.metrics.entries
               .map((e) => [
-                    report.metricLabel(e.key),
-                    report.metricText(e.key)
+                    report.metricLabel(e.key, units: units),
+                    report.metricText(e.key, units: units)
                   ])
               .toList(),
         ),
