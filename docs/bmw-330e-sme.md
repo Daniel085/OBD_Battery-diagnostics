@@ -276,6 +276,9 @@ Other things this log settled:
   J1979 `015B`) ran 32.7 → 76.4 % while `DDBC` ran 13.0 → 90.7 %.
 - A finished charge stops at 90.7 % on this scale, on cell voltage
   (4.08 V), not at 100 %. What the dash shows at that point is not yet known.
+  (2026-12-01: the stop is the highest cell reaching 4.149 V, and that
+  charge ended at 83.7 % on a cold pack, after which the SME moved the
+  window top to the stopping point and SOC read 100 %; see below.)
 - `DFAD` = per-module SoC (32 → 76, all five modules together). `DFAA` =
   84, 84, 84, 84, 83 for the whole charge: constant while SoC moves, as a
   per-module SoH should be (85, 85, 85, 84, 83 on 11-08).
@@ -294,6 +297,56 @@ Other things this log settled:
 - `DFAC` first word 2201 (2198 on 11-13), `DF62` 926 (925 on 11-13): slow
   counters, a few per day. Could not be read after the charge: the SME
   stops answering the moment the contactors open.
+
+### The charge of 2026-12-01: the window top moved to where the charge stopped
+
+`captures/bmw_chg_2026-12-01.txt` and `bmw_chg_2026-12-01b.txt`
+(`sme_chglog.py` on the Pi). Two runs: 20:43–21:00 at ~10.5 A, `DDBC`
+7.7 → 25.3 % (the charge stopped and was restarted by hand), then 21:14–22:50,
+26.6 % → end. Constant current (10.6 → 10.2 A) until ~67 %, then a taper to
+~1.1 A. Pack 12.0 → 20.0 °C, about 9 °C colder than on 11-15.
+12.3 Ah and 3.82 kWh logged into the pack (a little more went in unlogged
+between the runs).
+
+**Capacity agrees with 11-15.** `DDBC` against integrated current:
+16.34 Ah per 100 % between 30 and 60 %, 16.42 between 27 and 80 % (11-15:
+16.2, on a window 0.5 points wider). Against cell SoC (`DFA0` bytes 24–29,
+average) run 2 gives 29.0 Ah per 100 % (11-15: 28.8). `DD73` again matches
+integrated current: +9.340 Ah vs 9.354 Ah over 21:14–22:48, +1.690 vs 1.665
+over a 10-minute step of run 1. `DD74` stood still.
+
+**The charge ended earlier, at the same top-cell voltage.** Both charges
+stop when the highest cell reaches 4.149 V (`DFA0` bytes 6–11). Today that
+happened at an average cell SoC of 72.2 % (11-15: 76.4 %), with the cells
+further apart: cell SoC 70.85–73.10 % (spread 2.25 points; 11-15: 1.39),
+lowest cell 4.038 V (11-15: 4.068 V). A colder, less balanced pack reaches
+the cutoff on its highest cell with ~1.2 Ah less in it. Up to that point
+`DDBC` read 83.7 % on the window 24.6–80.0 %.
+
+**At the end of the charge the SME moved the window.** In the reading at
+22:50:09 `DDBC` changed from `0345 0320 00F6` (22:49:43) to `03E8 02C6 00E6`: window
+24.6–80.0 → **23.0–71.0 %** of cell SoC, and SOC 83.7 → **100.0 %**, with
+cell SoC unchanged (70.87 / 73.12 / 72.19). On the new window the lowest
+cell, at 70.87 %, is at 99.7 %, shown as 100. So "full" is redefined as
+wherever the charge stopped: the top of the window is not a constant 80 %
+(it was 80.5 on 11-15, 79.5 at the start of run 1, 80.0 during it). The
+11-15 charge stopped at 90.7 % and showed no such jump, but its last
+reading came as the contactors opened, so the jump may simply not have been
+caught (the SME stops answering then).
+
+Consequences:
+
+- A sudden SOC jump at the end of a charge is the window moving, not a
+  coulomb-count correction or a capacity change. Ah per % of SOC is only
+  comparable between readings on the same window; compare cell SoC, or
+  record the window bounds with each SOC.
+- Whether the 23.0–71.0 window persists into the next drive, and what the
+  dash shows, is not known yet. One `DDBC` read before the next drive
+  answers it.
+- `DFAA` (per-module SoH?) read 84, 84, 84, 83, 83 for the whole charge
+  (11-15: 84, 84, 84, 84, 83): constant while SoC moved, as before.
+- `DF60`: both words ticked about hourly while charging (21:35, 22:37), as
+  on 11-15.
 
 ## Per-module data: `DFA6`–`DFAD`, `DFC8` (11 slots, 5 modules)
 
