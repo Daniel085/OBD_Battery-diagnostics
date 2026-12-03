@@ -76,7 +76,11 @@ The README status section lags. Current state is tracked in `docs/` and git log:
   still `?`); the signal format has a local `"le": true` option for them.
   Charge of 2026-11-15 (`captures/bmw_chg_2026-11-15.txt`): 16.2 Ah per
   100 % SOC, which supports SOH 83 % (lands on 83–88 % depending on BMW's
-  as-new figure). `DDBC` SOC is the usable-window SOC; cell SoC is absolute.
+  as-new figure). `DDBC` SOC is the usable-window SOC; cell SoC is absolute. The window
+  bounds in `DDBC` move: at the end of the 2026-12-01 charge (cold pack,
+  `captures/bmw_chg_2026-12-01b.txt`) they went 24.6–80.0 → 23.0–71.0 and
+  SOC jumped 83.7 → 100 with cell SoC unchanged. Compare cell SoC, not SOC,
+  across charges; Ah per % SOC (16.3–16.4) matched 11-15.
   `HVBAT_MODULE_n_DEFECT` (SME `DFA6`, per-module status): 0 = OK confirmed
   by the owner; a non-zero code (never seen, meaning unknown) is a report
   warning. `HVBAT_HV_ON_HOURS` also confirmed (charge-log ticks).
