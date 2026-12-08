@@ -84,8 +84,7 @@ class SimulatedBmwSource implements DataSource {
         return _single([0x62, 0x40, 0x9D, ..._dme12vHistory],
             id: '612', target: '12');
       }
-      // The other 12 V reads, as the car returned them on 2026-11-15
-      // (captures/bmw_2026-11-15.txt).
+      // The other 12 V reads (see [_dme12v] for where each came from).
       if (_dme12v[cmd] case final data?) {
         final did = int.parse(cmd.substring(2), radix: 16);
         return _single([0x62, did >> 8, did & 0xFF, ...data],
@@ -186,11 +185,10 @@ class SimulatedBmwSource implements DataSource {
     }
   }
 
-  /// EME motor data in the BMW i3 layout the signal set assumes (NOT yet read
-  /// on the real 330e): a warm motor in a parked car, as BimmerLink showed on
-  /// 2026-11-08 (39.7 / 41.7 degC, 0 rpm, 0 Nm).
-  /// Battery sensor (`402B`), power-management record (`4022`) and the
-  /// under-bonnet battery's charger (`409C`), DME reads of 2026-11-15.
+  /// DME 12 V reads as the car returned them: the ageing record (`40B5`),
+  /// battery sensor (`402B`), power-management record (`4022`) and the
+  /// under-bonnet battery's charger (`409C`) from 2026-11-15
+  /// (captures/bmw_2026-11-15.txt); `5736` / `5732` from 2026-12-08.
   static const _dme12v = <String, List<int>>{
     // Battery ageing record (2026-11-15): overall SoH still -1.
     '2240B5': [
@@ -239,6 +237,9 @@ class SimulatedBmwSource implements DataSource {
     0x82, 0x8D, 0x93, 0x0E, 0x12, 0x88, 0x75, 0x05,
   ];
 
+  /// EME motor data in the BMW i3 layout the signal set assumes (NOT yet read
+  /// on the real 330e): a warm motor in a parked car, as BimmerLink showed on
+  /// 2026-11-08 (39.7 / 41.7 degC, 0 rpm, 0 Nm).
   String? _responseForEmeDid(String did) {
     List<int> u16(int v) => [(v >> 8) & 0xFF, v & 0xFF];
     switch (did) {

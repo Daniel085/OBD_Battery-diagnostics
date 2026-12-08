@@ -17,8 +17,12 @@ Why this file is probably the right family for our DME (address 12):
   `4021`, `4022`, `4023`, `402B`, `4083`, and routines `AE02`/`AE03`.
 - `401F` on the car reads ASCII `R1C4I563E`, a Bosch MG1 / "DME 8.6" style
   software name.
-- **Not confirmed:** the car's SGBD index (`22 F150`) has never been read,
-  and revision 55 is newer than a 2018 car's software.
+- **Not confirmed:** the car's SGBD index (`22 F150`) reads `0F 24 27`
+  (2026-12-08), but the published documentation lists no index values (its
+  only scope note is "MDG1 DME8.x.x C-Muster"), so the index cannot be
+  matched to this file. Revision 55 is also newer than a 2018 car's
+  software. Every scale below that was fitted to the file's value ranges
+  stays a guess until the file match is confirmed.
 
 ## BMW's names
 
@@ -84,8 +88,11 @@ All service `0x22`, decoded from the 11-08 / 11-15 captures
   it began (`*_WAIT`), 12 V SoC before and after. `*_AGO` uses the header's
   park clock, so it is "days ago" only when the car was parked recently.
   No live clock DID is in the job file, so there is still no calendar date.
-- `402B`: the battery sensor on the boot battery, live: volts (agrees with
-  J1979 `0142` within 20 mV), amps (sign unchecked), temperature.
+- `402B`: a battery sensor, live: volts, amps (sign unchecked),
+  temperature. The file names it the IBS; which battery it sits on is not
+  checked. Its volts agree with J1979 `0142` within 20 mV, but only with
+  the car on, when every 12 V reading is the DC/DC output, so the unit
+  stays marked (`volts?`).
 - `4022`: Ah in / out since registration, and the odometer at the last
   registration: word 18 = `1E59` = 77,690 km, as `bmw-330e-sme.md` guessed.
 - `409C`: the under-bonnet battery's charger (voltage, target, current).
@@ -94,6 +101,8 @@ The signal format gained `fmt.sub` (one field minus another) for the two
 day counts.
 
 ## Next step (reads only, allowed today)
+
+Done 2026-12-08; results in "Read on the car, 2026-12-08" below.
 
 Car in Ready. In the app: Scanner, header `6F1`, reply `612`, ext addr `12`,
 ranges `40C5`-`40D9`, `5730`-`5737` and `F150`-`F150`. Or on the Pi:
@@ -125,8 +134,8 @@ Full log on the Pi: `~/bmw-sme-probe/bmw_sme_20261208_*.txt` (holds the VIN).
 
 | Request | Reply | Decoded with the job file |
 |---|---|---|
-| `22 F150` | `0F 24 27` | SGBD index. Not yet matched to a job-file name |
-| `22 40C7`, `40D9`, `5825` | NRC `0x31` | the SP15 front-battery block and the BCU voltage do not exist here |
+| `22 F150` | `0F 24 27` | SGBD index. The published file lists no index values, so it cannot be matched |
+| `22 40C7`, `40D9`, `5825` | NRC `0x31` | requestOutOfRange: absent in the default session (they may be absent, or readable only in another session) |
 | `22 5736` | `39 73` | front battery voltage at its own sensor: **14.707 V** |
 | `22 5732` | `27 0C` | front battery current: 9996 × 0.02 − 200 = **−0.08 A** |
 | `22 5737` | `00 00` | engine-speed deviation (`dnmotdte`), unrelated |
@@ -140,7 +149,8 @@ What this settles:
   "measured by the ZSE battery sensor" and track the charger's voltage. The
   earlier guess that the car sees it only through the charger was wrong.
 - **The job file fits this DME** beyond the 12 V section: `40D8` has exactly
-  the length its table gives.
+  the length its table gives. That is a fit, not a match: the SGBD index
+  could not be checked against the file (see Source).
 - **The SP15 block is absent**, so `31 01 F3 02 A5` will most likely be
   refused. That is still an inference: only sending it would show, and the
   read-only rule stands.
@@ -191,10 +201,32 @@ defective), `0x218218` (Zustart battery defective) and `0x218219` (Zustart
 battery: ageing detected). If none is stored, the car is not complaining
 about the unregistered battery.
 
+### Result of the shortlist read (2026-12-08, car on)
+
+| DIDs | Reply |
+|---|---|
+| `59AA` `59AB` `59A2` `59A3` `59A1` `59A4` `59A5` `59A7` `59A8` `59AC` `59AD` | NRC `0x31` |
+| `5636` `40A5` `40B6` `40BE` `40DF` | NRC `0x31` |
+| `5916` | `BD`, later `BE` (× 0.5 % = 94.5 / 95 %, if the file's scale applies) |
+| `460E` | `9D 01`, later `9D 82` |
+| `5989`, `4733` | `00` |
+| `4734`, `4735` | `00 00 00 00` |
+| `6277`, `6477` | `00 00` |
+| `5736` | `39 73` → `39 75` (14.707 → 14.709 V) |
+| `402B` | `00 5A 89 0C 09 B1 ..`, later `00 5A 89 18 09 B3 ..` |
+
+None of the health, fitted-at or capacity values answered. NRC `0x31`
+(requestOutOfRange) is also what UDS returns for an identifier that exists
+only in another diagnostic session, so "absent" is not proven; switching
+session (`10 03`) is outside the read-only rule and was not tried. Together
+with the unmatched SGBD index, this is also consistent with `dme8ff_r`
+not being this DME's exact file.
+
 ## DME fault memory, 2026-12-08 (car on, 12 V at 14.9 V)
 
-Read by the owner with a one-off script on the Pi (`19 02` only; log
-`~/bmw-sme-probe/bmw_dtc_*.txt`, no VIN).
+Read through the Pi with a one-off script (`19 02` only; log
+`~/bmw-sme-probe/bmw_dtc_*.txt`, no VIN), then again with
+`sme_probe.py --target 12 --dtc` (same result for mask `0C`).
 
 | Request | Result |
 |---|---|

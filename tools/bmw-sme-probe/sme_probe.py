@@ -209,7 +209,7 @@ def read_dtcs(child, mask):
         return None
     avail, dtcs = parsed
     out(f"  1902{mask:02X} -> {msg.hex(' ')}")
-    out(f"  {len(dtcs)} stored fault(s), status mask asked 0x{mask:02X}, "
+    out(f"  {len(dtcs)} code(s) matching status mask 0x{mask:02X}, "
         f"supported 0x{avail:02X}")
     for dtc, status in dtcs:
         bits = ",".join(n for b, n in enumerate(DTC_STATUS_BITS)
@@ -219,7 +219,8 @@ def read_dtcs(child, mask):
             + (f"  <== {name}" if name else ""))
     hits = [d for d, _ in dtcs if d in DTC_NAMES]
     out("  under-bonnet battery faults: "
-        + (", ".join(f"{d:06X}" for d in hits) if hits else "none stored"))
+        + (", ".join(f"{d:06X}" for d in hits) if hits
+           else f"none matching mask 0x{mask:02X}"))
     return dtcs
 
 
@@ -260,6 +261,8 @@ def main():
                     help="keep going when J1979 is silent (engine ECU asleep, "
                          "e.g. plugged in and charging) and try the SME anyway")
     args = ap.parse_args()
+    if not 0 <= int(args.dtc_mask, 16) <= 0xFF:
+        ap.error("--dtc-mask is one byte (00-FF)")
 
     LOG = open(f"bmw_sme_{time.strftime('%Y%m%d_%H%M%S')}.txt", "w")
     child = pexpect.spawn(f"gatttool -b {MAC} -I", encoding="utf-8", timeout=20)
