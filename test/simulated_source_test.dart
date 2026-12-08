@@ -6,6 +6,25 @@ import 'package:obd_battery_diagnostics/transport/simulated_source.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('simulated BMW source answers the whole v03 set (12 V additions)',
+      () async {
+    final set = SignalSet.parse(
+        File('signalsets/BMW-330e-2018/v03.json').readAsStringSync());
+    final source = SimulatedBmwSource();
+    await source.connect();
+    final client = DiagnosticsClient(source, set);
+    await client.initialize();
+
+    final failures = <CommandFailure>[];
+    final all = await client.readAll(onFailure: failures.add);
+
+    expect(failures, isEmpty, reason: failures.join('\n'));
+    expect(all['LVBAT_REGISTERED_KM']!.value, 77690);
+    expect(all['LVBAT_TOPUP2_KM']!.value, 76893);
+    expect(all['LVBAT_VOLTAGE']!.value, closeTo(14.58, 0.01));
+    expect(all['AUXBAT_CHARGER_VOLTAGE']!.value, closeTo(14.30, 0.001));
+  });
+
   test('simulated BMW source drives a full decode via DiagnosticsClient',
       () async {
     final set = SignalSet.parse(

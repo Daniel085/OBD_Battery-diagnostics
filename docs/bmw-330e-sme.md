@@ -470,6 +470,10 @@ No **live** 12 V voltage. `40E6`/`40E7`/`40E8` hold bytes that read as
 records (voltage, SoC?, SoH?), but they were byte-identical over 6 reads in a
 minute while `0142` read 14.56 V, so they are stored values, not live ones.
 A stored SoH *should* be static, so this stays a lead, unproven.
+(2026-12-08: per BMW's job documentation `40E6`–`40E8` are the three
+electric water pumps, not 12 V records; see
+`docs/bmw-330e-aux-battery-registration.md`. The file match is not
+confirmed.)
 `00 01 2F 82` = 77,698 km is an odometer stamp (BimmerLink: 48,281 mi) used in
 DME records (`4083`, `409D`) and the SME's `DFA0` trailer.
 
@@ -481,6 +485,13 @@ the 14.58 V module voltage. `4204`/`4300`/`4408` look like temperatures in
 2026-11-06).
 
 ### 12 V recharge history: `409D` / `409E` (2026-11-15, UNCONFIRMED)
+
+> 2026-12-08: BMW's job documentation for this DME family confirms the
+> `409D` field list, names `409C` as the under-bonnet battery's charger and
+> `402B` as the live battery sensor, and puts the registration odometer in
+> `4022`. Signal set v03 uses it. See
+> `docs/bmw-330e-aux-battery-registration.md`; where this section differs,
+> that file is newer.
 
 The i3's powertrain ECU has a "cyclic recharge" log (OVMS `ecu_edm_defines.h`:
 `ZYKLISCHES_NACHLADEN_INFO`, `12V_NACHLADEHISTOGRAMM`): when the car sits, it
@@ -597,7 +608,7 @@ voltage 14.1–14.6 V, `015B` 38.4 %) and so does the 4000–40FF block
 |---|---|---|
 | `409D`, `409E` | header as at 12:27, records unchanged | top-up history is static while awake |
 | `409C` | `05 96 00 8F 00 46 00 04` (11-08: `05 96 00 8F 01 71 ..`) | **14.30 V** (`u16 / 100`), 14.3 V (`u16 / 10`), then a live value 68–94 (369 on 11-08, engine side running). Likely the battery sensor's voltage and a current or load figure |
-| `40E6` | `00 8F 00 00 69 00 01` (`00 91 00 00 49 ..`) | 14.3–14.4 V, changes read to read; byte 4 climbed 103 → 105 in 7 minutes (73 on 11-08). Unknown |
+| `40E6` | `00 8F 00 00 69 00 01` (`00 91 00 00 49 ..`) | 14.3–14.4 V, changes read to read; byte 4 climbed 103 → 105 in 7 minutes (73 on 11-08). Per the job file (2026-12-08): a water pump's supply voltage, not a 12 V record |
 | `40E7`, `40E8` | `00 92 01 00 4B 4A`, `90 01 4B 4A` (`00 92 02 00 4A 64`, `90 02 4A 64`) | 14.6–14.7 V and 14.4–14.5 V, a mode byte (1 today, 2 on 11-08), then 74–76 and 74–75 (74 and 100 on 11-08). These DO change now; on 11-08 they did not |
 | `4023` | `47 80 5A 8B 15 01 .. 22 20 21 20 FF FF 5A 57 5E 54 ..` (`47 80 63 8D 03 00 .. 1E 1E 20 FF .. 63 63 4D FF ..`) | static over 5 reads. Byte 2 = 90 today, 99 on 11-08, next to the `409D` header's 88.5 % and 99.5 %: a stored 12 V state block. It holds one more entry than on 11-08 (4 vs 3 in both lists) |
 | `400B` | `.. 00 90 ..` | bytes 6–7 = the same 14.3–14.4 V |
