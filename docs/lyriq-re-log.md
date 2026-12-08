@@ -1,6 +1,6 @@
 # Cadillac Lyriq (2025) — reverse-engineering log
 
-Live capture against a real 2025 Cadillac Lyriq (VIN `1GYKPTRL5SZ302606`),
+Live capture against a real 2025 Cadillac Lyriq (VIN `1GYKPTRL5SZXXXXXX`),
 via a Raspberry Pi BLE bridge → Viecar ELM327 v2.2 clone → OBD-II port.
 This records what has been **confirmed on the vehicle**, so the RE can resume
 without repeating discovery.
