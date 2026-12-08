@@ -118,6 +118,18 @@
             "len": { "type": "integer", "description": "Field length in bits." },
             "sign": { "type": "boolean", "default": false, "description": "Interpret the raw field as two's-complement signed." },
             "le": { "type": "boolean", "default": false, "description": "Little-endian byte order (local extension to OBDb v3). The field must cover whole bytes: bix and len multiples of 8." },
+            "sub": {
+              "type": "object",
+              "description": "A second field of the same payload whose raw value is subtracted from this one before scaling: ((raw - sub) * mul / div) + add (local extension to OBDb v3). For a duration stored as two stamps on one counter.",
+              "required": ["len"],
+              "additionalProperties": false,
+              "properties": {
+                "bix": { "type": "integer", "default": 0 },
+                "len": { "type": "integer" },
+                "sign": { "type": "boolean", "default": false },
+                "le": { "type": "boolean", "default": false }
+              }
+            },
             "mul": { "type": "number", "default": 1, "description": "Multiplier." },
             "div": { "type": "number", "default": 1, "description": "Divisor." },
             "add": { "type": "number", "default": 0, "description": "Offset added after scaling." },

@@ -429,6 +429,13 @@ the 14.58 V module voltage. `4204`/`4300`/`4408` look like temperatures in
 
 ### 12 V recharge history: `409D` / `409E` (2026-11-15, UNCONFIRMED)
 
+> 2026-12-08: BMW's job documentation for this DME family confirms the
+> `409D` field list, names `409C` as the under-bonnet battery's charger and
+> `402B` as the live battery sensor, and puts the registration odometer in
+> `4022`. Signal set v03 uses it. See
+> `docs/bmw-330e-aux-battery-registration.md`; where this section differs,
+> that file is newer.
+
 The i3's powertrain ECU has a "cyclic recharge" log (OVMS `ecu_edm_defines.h`:
 `ZYKLISCHES_NACHLADEN_INFO`, `12V_NACHLADEHISTOGRAMM`): when the car sits, it
 tops the 12 V battery up from the HV pack and records it. The 330e's DME

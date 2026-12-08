@@ -19,6 +19,12 @@ class SignalFormat {
   /// Little-endian byte order: the field's bytes are taken last-first. Only
   /// for whole bytes (`bix` and `len` multiples of 8). Default is big-endian.
   final bool le;
+
+  /// A second field of the same payload whose raw value is subtracted from
+  /// this one before scaling: `((raw - sub) * mul / div) + add`. For values
+  /// a record stores as two stamps on one counter (a duration as start and
+  /// end clock). Local extension to OBDb v3.
+  final SignalFormat? sub;
   final num mul;
   final num div;
   final num add;
@@ -40,6 +46,7 @@ class SignalFormat {
     required this.len,
     this.sign = false,
     this.le = false,
+    this.sub,
     this.mul = 1,
     this.div = 1,
     this.add = 0,
@@ -60,6 +67,10 @@ class SignalFormat {
         len: (j['len'] as num).toInt(),
         sign: j['sign'] as bool? ?? false,
         le: j['le'] as bool? ?? false,
+        sub: switch (j['sub']) {
+          final Map<String, dynamic> m => SignalFormat.fromJson(m),
+          _ => null,
+        },
         mul: j['mul'] as num? ?? 1,
         div: j['div'] as num? ?? 1,
         add: j['add'] as num? ?? 0,
@@ -127,7 +138,7 @@ class SignalFormat {
   /// Decode [payload] into the scaled physical value. Ignores the null
   /// bounds; readers that should drop "no value" replies use [decodeOrNull].
   double decode(List<int> payload) {
-    final raw = extractRaw(payload);
+    final raw = extractRaw(payload) - (sub?.extractRaw(payload) ?? 0);
     return (raw * mul / div) + add;
   }
 
