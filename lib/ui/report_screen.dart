@@ -32,8 +32,44 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  Color _overallColor(OverallResult r) {
+    switch (r) {
+      case OverallResult.notAssessed:
+        return Colors.grey.shade700;
+      case OverallResult.ok:
+        return _sevColor(context, Severity.ok);
+      case OverallResult.info:
+        return _sevColor(context, Severity.info);
+      case OverallResult.warning:
+        return _sevColor(context, Severity.warning);
+      case OverallResult.critical:
+        return _sevColor(context, Severity.critical);
+    }
+  }
+
+  Widget _checkTile(HealthCheck check) {
+    final (icon, color) = switch (check.status) {
+      CheckStatus.passed => (Icons.check_circle, _sevColor(context, Severity.ok)),
+      CheckStatus.concern => (Icons.error, _sevColor(context, check.severity!)),
+      CheckStatus.notAssessed => (
+          Icons.remove_circle_outline,
+          Colors.grey.shade600
+        ),
+    };
+    return ListTile(
+      dense: true,
+      leading: Icon(icon, size: 20, color: color),
+      title: Text(check.title),
+      subtitle: Text('${check.statusLabel}. ${check.detail}'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // The report is a snapshot taken when the screen opens; it is taken
+    // again when the first readings arrive, not on every poll.
+    final hasReadings =
+        context.select<AppController, bool>((c) => c.latest.isNotEmpty);
     final c = context.read<AppController>();
     final vin = _vinController.text.trim();
     final report = c.buildReport(vin: vin.isEmpty ? null : vin);
@@ -45,12 +81,16 @@ class _ReportScreenState extends State<ReportScreen> {
           IconButton(
             tooltip: 'Print / save PDF',
             icon: const Icon(Icons.picture_as_pdf),
-            onPressed: () async {
-              final bytes = await buildReportPdf(report, units: c.units);
-              await Printing.layoutPdf(onLayout: (_) async => bytes);
-            },
+            // Nothing to export until something has been read.
+            onPressed: !hasReadings
+                ? null
+                : () async {
+                    final bytes = await buildReportPdf(report, units: c.units);
+                    await Printing.layoutPdf(onLayout: (_) async => bytes);
+                  },
           ),
           PopupMenuButton<String>(
+            enabled: hasReadings,
             onSelected: (v) async {
               final text = v == 'json'
                   ? report.toJsonString()
@@ -71,15 +111,36 @@ class _ReportScreenState extends State<ReportScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _sevColor(context, report.overallSeverity),
+              color: _overallColor(report.overall),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
-              'Overall: ${report.overallSeverity.name.toUpperCase()}',
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.bold),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Overall: ${report.overallLabel}',
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(report.overallSummary,
+                    style: const TextStyle(color: Colors.white)),
+              ],
             ),
           ),
+          const SizedBox(height: 8),
+          if (!hasReadings)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Nothing has been read from the vehicle yet. Connect and '
+                'wait for the first values: the report is built from them, '
+                'and it can be exported once there is something in it.',
+              ),
+            )
+          else ...[
+          Text('Readings as of ${report.asOfText}',
+              style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           TextField(
             controller: _vinController,
@@ -90,6 +151,9 @@ class _ReportScreenState extends State<ReportScreen> {
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 20),
+          Text('Checks', style: Theme.of(context).textTheme.titleMedium),
+          ...report.checks.map(_checkTile),
+          const SizedBox(height: 12),
           Text('Metrics', style: Theme.of(context).textTheme.titleMedium),
           ...report.metrics.entries.map((e) => ListTile(
                 dense: true,
@@ -117,6 +181,7 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
             ],
           ),
+          ],
         ],
       ),
     );
