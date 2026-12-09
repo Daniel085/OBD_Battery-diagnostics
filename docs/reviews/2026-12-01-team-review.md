@@ -249,6 +249,63 @@ truncated multi-frame, pending-only `7F 22 78`, `<RX ERROR`, short single frames
 - No telemetry (`PRIVACY.md`).
 - Pi scripts send only `22`/`01` plus AT setup, run unprivileged, and contain no secrets.
 
+## Status — 2026-12-08
+
+What changed after this review. "Fixed" means in code with offline tests;
+none of it has run on a real adapter or car yet.
+
+**Blockers**
+- B1 (Lyriq VIN): masked in all files (PR #11, in TestFlight build 7). Still
+  in git history from `954d8f6` and in builds up to 6; removing it needs a
+  history rewrite and a force-push of the public repo, not done.
+- B2 (read-only rule): enforced per command line. `ReadOnlyGuard` wraps
+  every source; AT commands are an allow-list, headers must be diagnostic
+  ids, requests must be service `22`/`19`/`01`; the signal-set loader and
+  schema reject anything else; the scanner validates its fields. The
+  security reviewer sent the first version back (deny list) and approved
+  the second at `c3addb9`, after replaying 12,329 captured replies and all
+  8 bundled sets through it with no refusal and no changed decode.
+- B3 (report "OK" with nothing assessed): fixed. Overall result can be
+  "Not assessed"; each check says whether it ran and why not; unconfirmed
+  (`?`) values are shown but not graded; the report carries the read time and
+  cannot be exported with no readings.
+
+**Confirmed bugs:** 1 (extra drive loops), 2 (wrong-ECU reply), 3 (scanner
+left polling paused), 4 (demo capacity test persisted), 5 and 6 (remaining
+parts), 7, 8, 9 and 10 are fixed, each with a test that failed before.
+
+**Tests:** recommendations 1, 2, 5 and 8 done; fixed sleeps replaced by
+waits that fail on timeout in the five files listed under "Flaky-timing
+risks". CI (GitHub Actions) now runs analyze and the suite on every PR.
+
+**Documentation drift:** all five items fixed.
+
+**Still open**
+- Security, from the re-review of the guard: `ATCAF1` is not in the init
+  sequence (an adapter whose stored default is formatting off would frame
+  requests differently); after a timeout the BLE source sends the next
+  command without waiting for a prompt (`elm_ble_source.dart`). Both change
+  what a real adapter is sent or how replies are matched, so they wait for
+  a session with the adapter (`ATPPS` in the terminal shows the stored
+  defaults without a car). The terminal can still leave the adapter in a
+  state the poll loop does not repair (`ATH0`, or the wrong `ATSP`): reads
+  then fail until reconnect; availability only. `6xx`/`7xx` headers include
+  normal-traffic ids on cars without a gateway: accepted residual.
+- Claims beyond the evidence: the dashboard tile and SoH history still take
+  an unconfirmed `HVBAT_SOH` as read; BMW SOH has no `?` though it has no
+  ground truth; the Ford Lightning set has SOH and cell temperatures without
+  `?` though we never read that truck (fix in the import map); onboarding
+  copy; measured-SOH precision; demo output is not labelled in exports;
+  shared captures are not cleaned of the VIN.
+- Capacity test: one saved slot is shared by all vehicles (tests now carry
+  their vehicle id, so this can be fixed); results saved before 2026-12-08
+  have no vehicle id and are still used as before. Demo drive recordings are
+  still saved.
+- No disclaimer on first report export.
+- Everything under "Report and PDF", "Screens and flows", "Visual system and
+  accessibility" and "Architecture" not named above; test recommendations 3,
+  4, 6, 7 and 9.
+
 ## Not reviewed
 
 - Real BLE behaviour (Nordic-UART auto-detection), iOS permission timing, keep-awake on a device,
