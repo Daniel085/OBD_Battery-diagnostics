@@ -358,13 +358,13 @@ class AppController extends ChangeNotifier {
 
   /// Reload a persisted session (call once at startup).
   ///
-  /// A file without the vehicle it was run on is left alone and not used: it
-  /// was saved by a version that also saved demo tests, and nothing in it
-  /// tells a demo's result from a real one (team review 2026-12-01: a demo
-  /// result landed in the real car's SoH history and report).
+  /// A file without the vehicle it was run on comes from a version that did
+  /// not record it (and that also saved demo tests). It is still used: the
+  /// owner's real result must not vanish with an update. Demo tests are no
+  /// longer saved, so no new file of that kind can appear.
   Future<void> restoreCapacityTest() async {
     final restored = await capacityStore?.load();
-    if (restored != null && restored.vehicle != null) {
+    if (restored != null) {
       _capacityTest = restored;
       notifyListeners();
     }

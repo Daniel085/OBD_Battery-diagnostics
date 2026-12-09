@@ -203,10 +203,11 @@ void main() {
     expect(restarted.capacityTest!.analyze().sohPct, isNotNull);
   });
 
-  test('a result saved before tests carried their vehicle is not used',
+  test('a result saved before tests carried their vehicle is still used',
       () async {
-    // What the earlier version left on the phone, after a demo or a real
-    // test alike: a result with nothing to say which car it was run on.
+    // What the earlier version left on the phone: a result with nothing to
+    // say which car it was run on. The owner's real result is one of these,
+    // so an update must not make it disappear.
     final old = CapacityTestSession(
         startedAt: DateTime.now().subtract(const Duration(days: 3)))
       ..socStartPct = 40
@@ -214,31 +215,16 @@ void main() {
       ..addSample(DateTime.utc(2026, 11, 29, 8), -20)
       ..addSample(DateTime.utc(2026, 11, 29, 9), -20)
       ..finish();
-    expect(old.analyze().sohPct, isNotNull);
+    final measured = old.analyze().sohPct;
+    expect(measured, isNotNull);
     final legacy = jsonEncode(old.toJson()..remove('vehicle'));
     store.file.writeAsStringSync(legacy);
 
     await controller.restoreCapacityTest();
-    expect(controller.capacityTest, isNull);
-
-    await controller.connectWithSource(SimulatedBmwSource(), _bmw);
-    await waitUntil(
-        () => controller.sohHistory
-            .series(_bmw.id, SohSource.reported)
-            .isNotEmpty,
-        what: 'the real session to record its reported SoH');
-    expect(controller.capacityTest, isNull);
-    expect(controller.sohHistory.series(_bmw.id, SohSource.measured), isEmpty);
-    expect(
-        controller
-            .buildReport()
-            .metrics
-            .keys
-            .where((k) => k.startsWith('measured_')),
-        isEmpty);
-    await controller.disconnect();
-    // Not used, but not deleted either.
-    expect(store.file.readAsStringSync(), legacy);
+    expect(controller.capacityTest, isNotNull);
+    expect(controller.capacityTest!.vehicle, isNull);
+    expect(controller.capacityTest!.analyze().sohPct, measured);
+    expect(store.file.existsSync(), isTrue);
   });
 
   testWidgets('the capacity screen says a demo test is not kept',
