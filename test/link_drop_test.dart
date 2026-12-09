@@ -18,6 +18,8 @@ import 'package:obd_battery_diagnostics/transport/data_source.dart';
 import 'package:obd_battery_diagnostics/transport/simulated_source.dart';
 import 'package:obd_battery_diagnostics/ui/dashboard_screen.dart';
 
+import 'wait_until.dart';
+
 class _InMemoryRepo implements SignalSetRepository {
   final SignalSet set;
   _InMemoryRepo(this.set);
@@ -62,11 +64,9 @@ final _lyriq = SignalSetRepository.catalogue
 final _bmw =
     SignalSetRepository.catalogue.firstWhere((v) => v.id == 'BMW-330e-2018');
 
-Future<void> _until(bool Function() done) async {
-  for (var i = 0; i < 150 && !done(); i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-  }
-}
+/// Fails the test when [done] does not come true (it used to return
+/// quietly after 3 s, leaving the next `expect` to explain, or not).
+Future<void> _until(bool Function() done) => waitUntil(done);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

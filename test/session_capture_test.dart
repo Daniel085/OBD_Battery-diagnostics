@@ -21,6 +21,8 @@ import 'package:obd_battery_diagnostics/transport/recording_source.dart';
 import 'package:obd_battery_diagnostics/transport/simulated_source.dart';
 import 'package:obd_battery_diagnostics/ui/capture_note.dart';
 
+import 'wait_until.dart';
+
 class _Truck extends ReplaySource {
   _Truck() : super(_script());
 
@@ -190,7 +192,11 @@ void main() {
     test('everything is recorded without anyone asking, and replays', () async {
       await controller.connectWithSource(_Truck(), hybrid);
       expect(controller.recordingName, endsWith('_${set.vehicle}_session.txt'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await waitUntil(
+          () =>
+              controller.latest.containsKey('HVBAT_SOC') &&
+              controller.latest.containsKey('LVBAT_SOC'),
+          what: 'the first full poll');
       final shown = {
         for (final e in controller.latest.entries) e.key: e.value.value
       };
