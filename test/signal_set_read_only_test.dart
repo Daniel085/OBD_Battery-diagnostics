@@ -122,15 +122,26 @@ void main() {
       }
     });
 
-    test('hdr and rax are 3 or 8 hex digits', () {
-      for (final ok in ['7E4', '7e4', '6F1', '18DA07F1', '18db33f1']) {
-        for (final key in ['hdr', 'rax']) {
-          final c = _setWith({
-            key: ok,
-            'cmd': {'22': 'F190'}
-          }).commands.single;
-          expect(key == 'hdr' ? c.hdr : c.rax, ok);
-        }
+    test('hdr is a diagnostic request id', () {
+      for (final ok in [
+        '7E4',
+        '7e4',
+        '6F1',
+        '6f1',
+        '7DF',
+        '600',
+        '7FF',
+        '18DA07F1',
+        '18da07f1',
+        '18DB33F1',
+        '18db33f1',
+      ]) {
+        expect(
+            _setWith({
+              'hdr': ok,
+              'cmd': {'22': 'F190'}
+            }).commands.single.hdr,
+            ok);
       }
       for (final bad in [
         '',
@@ -146,16 +157,58 @@ void main() {
         '7E4\n',
         '7E4ATWS',
         '7E4\rATSD01',
+        // Well-formed CAN ids, but not ones diagnostic requests go out on.
+        '0C0',
+        '000',
+        '130',
+        '5FF',
+        '800',
+        'FFF',
+        '18DA07F2',
+        '18DAF107', // a response id
+        '18DC07F1',
+        '18EF00F9', // J1939 proprietary
+        '0CF00400', // J1939 engine controller
+        '0C0000F9', // J1939 torque/speed control
+        '98DA07F1',
       ]) {
-        for (final key in ['hdr', 'rax']) {
-          expect(
-              () => _setWith({
-                    key: bad,
-                    'cmd': {'22': 'F190'}
-                  }),
-              _formatError('$key "'),
-              reason: '$key=${jsonEncode(bad)}');
-        }
+        expect(
+            () => _setWith({
+                  'hdr': bad,
+                  'cmd': {'22': 'F190'}
+                }),
+            _formatError('hdr "'),
+            reason: 'hdr=${jsonEncode(bad)}');
+      }
+    });
+
+    test('rax is 3 or 8 hex digits', () {
+      for (final ok in ['7EC', '7ec', '607', '18DAF107', '18daf107', '72E']) {
+        expect(
+            _setWith({
+              'rax': ok,
+              'cmd': {'22': 'F190'}
+            }).commands.single.rax,
+            ok);
+      }
+      for (final bad in [
+        '',
+        '7E',
+        '7EC ',
+        '7ECC',
+        '18DAF10',
+        'GGG',
+        '7EC\rATPP2CSV01',
+        '7EC\n',
+        '7ECATWS',
+      ]) {
+        expect(
+            () => _setWith({
+                  'rax': bad,
+                  'cmd': {'22': 'F190'}
+                }),
+            _formatError('rax "'),
+            reason: 'rax=${jsonEncode(bad)}');
       }
     });
 
@@ -189,21 +242,55 @@ void main() {
       }
     });
 
-    test('no 4-byte request under extended addressing', () {
-      // The guard would refuse it on every poll; say so when the set loads.
-      expect(
-          () => _setWith({
-                'hdr': '6F1',
-                'eax': '07',
-                'cmd': {'19': '08FF01'}
-              }),
-          _formatError('4-byte request'));
-      expect(
-          _setWith({
-            'hdr': '7E0',
-            'cmd': {'19': '08FF01'}
-          }).commands,
-          hasLength(1));
+    test('with eax a request is 1, 2, 3, 5 or 6 bytes', () {
+      SignalSet withEax(String? eax, Map<String, String> cmd) =>
+          _setWith({'hdr': '6F1', if (eax != null) 'eax': eax, 'cmd': cmd});
+      for (final cmd in [
+        {'01': '0C'},
+        {'22': 'DDBC'},
+        {'22': 'DDBCDD66'},
+        {'19': '06123456FF'},
+      ]) {
+        expect(withEax('07', cmd).commands, hasLength(1), reason: '$cmd');
+      }
+      // The guard would refuse these on every poll; say so when the set
+      // loads. 4 bytes: the length byte reads as service 04 to other
+      // control units. 7 bytes: more than one frame carries.
+      for (final cmd in [
+        {'19': '08FF01'},
+        {'22': 'F190F18CF187'},
+      ]) {
+        expect(() => withEax('07', cmd), _formatError('with eax'),
+            reason: '$cmd');
+        // Fine without extended addressing.
+        expect(withEax(null, cmd).commands, hasLength(1), reason: '$cmd');
+      }
+    });
+  });
+
+  group('Protocol.fromJson', () {
+    SignalSet withProtocol(Object? obdProtocol) => SignalSet.parse(jsonEncode({
+          'vehicle': 'Test',
+          'protocol': {
+            'canFormat': '11bit',
+            if (obdProtocol != null) 'obdProtocol': obdProtocol,
+          },
+          'commands': <Object>[],
+        }));
+
+    test('CAN at 500 kbit/s only: 6 or 7, or left out', () {
+      expect(withProtocol(6).protocol.obdProtocol, 6);
+      expect(withProtocol(7).protocol.obdProtocol, 7);
+      expect(withProtocol(null).protocol.obdProtocol, isNull);
+    });
+
+    test('any other protocol is refused', () {
+      // 0 automatic, 1-5 not CAN, 8/9 CAN at 250 kbit/s, 10-12 J1939 and
+      // user-defined CAN.
+      for (final bad in [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, -6, 66, 6.5]) {
+        expect(() => withProtocol(bad), _formatError('obdProtocol'),
+            reason: '$bad');
+      }
     });
   });
 
@@ -231,6 +318,18 @@ void main() {
       for (final key in ['hdr', 'rax', 'eax']) {
         expect(commandSchema[key]['pattern'], isA<String>(), reason: key);
       }
+      // Diagnostic request ids only, the same ones the loader takes.
+      final hdr = RegExp(commandSchema['hdr']['pattern'] as String);
+      for (final id in [
+        '6F1', '7e4', '7DF', '18DA07F1', '18db33f1', //
+        '0C0', '5FF', '800', '18DAF107', '18EF00F9', '7E', '7E4\n',
+      ]) {
+        expect(hdr.hasMatch(id), isDiagnosticIdHex(id), reason: id);
+      }
+      // CAN at 500 kbit/s only.
+      expect(
+          schema['properties']['protocol']['properties']['obdProtocol']['enum'],
+          [6, 7]);
       expect(commandSchema['cmd']['additionalProperties']['pattern'],
           isA<String>());
     });
@@ -239,6 +338,7 @@ void main() {
       test('${file.path} loads: reads only, addressing well-formed', () {
         final set = SignalSet.parse(file.readAsStringSync());
         expect(set.commands, isNotEmpty);
+        expect(const [6, 7], contains(set.protocol.obdProtocol));
         final hdr = RegExp(commandSchema['hdr']['pattern'] as String);
         final rax = RegExp(commandSchema['rax']['pattern'] as String);
         final eax = RegExp(commandSchema['eax']['pattern'] as String);
@@ -258,7 +358,13 @@ void main() {
           if (c.eax != null) expect(c.eax, matches(eax), reason: why);
           expect(
               ReadOnlyGuard.refusal(requestLine(c.requestBytes()),
-                  extendedAddressing: c.eax != null),
+                  extendedAddress: c.eax),
+              isNull,
+              reason: why);
+          // Also before the guard knows the adapter's addressing mode.
+          expect(
+              ReadOnlyGuard.refusal(requestLine(c.requestBytes()),
+                  normalAddressing: false),
               isNull,
               reason: why);
           for (final at in [
@@ -268,7 +374,8 @@ void main() {
               ...extendedAddressingCommands(
                   hdr: c.hdr!, target: int.parse(c.eax!, radix: 16)),
           ]) {
-            expect(ReadOnlyGuard.refusal(at), isNull, reason: at);
+            expect(ReadOnlyGuard.refusal(at, extendedAddress: c.eax), isNull,
+                reason: at);
           }
         }
       });

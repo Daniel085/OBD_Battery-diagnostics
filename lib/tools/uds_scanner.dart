@@ -84,14 +84,18 @@ class UdsScanner {
   /// What is wrong with the addressing fields as typed (already trimmed),
   /// in words for the user, or null when all three are usable. They go into
   /// adapter commands as they are, so they must be plain hex of the right
-  /// length: [hdr] 3 or 8 digits, [rax] the same or empty, [eax] 2 digits or
-  /// empty. Check before anything is sent.
+  /// length: [hdr] a diagnostic request id (6xx, 7xx, 18DAxxF1, 18DBxxF1),
+  /// [rax] 3 or 8 digits or empty, [eax] 2 digits or empty. Check before
+  /// anything is sent.
   static String? addressingError({
     required String hdr,
     required String rax,
     required String eax,
   }) {
-    if (!isCanIdHex(hdr)) return 'Tester hdr must be 3 or 8 hex digits.';
+    if (!isDiagnosticIdHex(hdr)) {
+      return 'Tester hdr must be a diagnostic id: 6xx, 7xx, 18DAxxF1 or '
+          '18DBxxF1.';
+    }
     if (rax.isNotEmpty && !isCanIdHex(rax)) {
       return 'Resp filter must be 3 or 8 hex digits, or empty.';
     }

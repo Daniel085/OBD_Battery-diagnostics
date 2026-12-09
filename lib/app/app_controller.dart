@@ -70,22 +70,33 @@ class AppController extends ChangeNotifier {
   /// File name of the session recording in progress, if any.
   String? get recordingName => _recording?.name;
 
-  /// Put [source] behind the read-only guard: from here on only read
-  /// requests and harmless adapter commands reach it, whoever sends them
-  /// (poll loop, drive mode, terminal, DID scanner, signal check). A refused
-  /// command leaves a note in the session recording.
-  DataSource _readOnly(DataSource source) => ReadOnlyGuard(source,
-      onRefused: (refused) =>
-          captureNote('not sent (read-only rule): ${refused.command}'));
+  /// What a connection talks through, built once per connection: the
+  /// read-only guard, then the recorder, then [source]. From here on only
+  /// read requests and the app's own adapter commands reach [source],
+  /// whoever sends them (poll loop, drive mode, terminal, DID scanner,
+  /// signal check), demo included. There is one guard per connection, so
+  /// what it knows about the adapter's addressing mode covers everything
+  /// sent. A refused command leaves a note in the session recording; the
+  /// recorder writes nothing until [_startRecording] has opened a file, and
+  /// nothing once the connection is no longer the current one (a late reply
+  /// from a dropped link does not land in the next session's file).
+  DataSource _guarded(DataSource source) {
+    late final DataSource chain;
+    return chain = ReadOnlyGuard(
+        RecordingSource(source, (line) {
+          if (identical(_source, chain)) _recording?.line(line);
+        }),
+        onRefused: (refused) =>
+            captureNote('not sent (read-only rule): ${refused.command}'));
+  }
 
-  /// Wrap [source] so that everything sent to the adapter and every reply
-  /// goes into a capture file. Demo connections are not recorded. Recording
-  /// is best-effort: if the file cannot be opened the session goes ahead.
-  /// The result is always behind the read-only guard ([_readOnly]), demo
-  /// and unrecorded sources included.
-  Future<DataSource> _recorded(DataSource source, SignalSet set) async {
+  /// Open the capture file that everything sent to the adapter and every
+  /// reply goes into (see [_guarded]). Demo connections are not recorded.
+  /// Recording is best-effort: if the file cannot be opened the session
+  /// goes ahead.
+  Future<void> _startRecording(DataSource source, SignalSet set) async {
     final store = captureStore;
-    if (store == null || _demo) return _readOnly(source);
+    if (store == null || _demo) return;
     try {
       final now = DateTime.now();
       final writer = await store
@@ -98,9 +109,8 @@ class AppController extends ChangeNotifier {
         ..line('# started: ${now.toIso8601String()}')
         ..line(Recording.formatNote);
       _recording = writer;
-      return _readOnly(RecordingSource(source, writer.line));
     } on Object {
-      return _readOnly(source);
+      // No recording; the session goes ahead.
     }
   }
 
@@ -960,10 +970,10 @@ class AppController extends ChangeNotifier {
       );
       await source.connect();
       _bleSource = source;
-      _source = _readOnly(source);
+      _source = _guarded(source);
 
       _signalSet = await repo.load(selectedVehicle!);
-      _source = await _recorded(source, _signalSet!);
+      await _startRecording(source, _signalSet!);
       _client = DiagnosticsClient(_source!, _signalSet!);
 
       _setPhase(ConnectionPhase.initializing);
@@ -998,9 +1008,9 @@ class AppController extends ChangeNotifier {
     try {
       _setPhase(ConnectionPhase.connecting);
       await source.connect();
-      _source = _readOnly(source);
+      _source = _guarded(source);
       _signalSet = await repo.load(vehicle);
-      _source = await _recorded(source, _signalSet!);
+      await _startRecording(source, _signalSet!);
       _client = DiagnosticsClient(_source!, _signalSet!);
       _setPhase(ConnectionPhase.initializing);
       await _client!.initialize();

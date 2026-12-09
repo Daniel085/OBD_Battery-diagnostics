@@ -29,8 +29,8 @@
           "description": "ISO-TP addressing width. 11bit for most BMW; 29bit required for GM Ultium (Lyriq)."
         },
         "obdProtocol": {
-          "type": "integer",
-          "description": "ELM327 'AT SP' protocol number (e.g. 6 = ISO 15765-4 CAN 11/500, 7 = 29/500, 8 = 11/250, 9 = 29/250)."
+          "enum": [6, 7],
+          "description": "ELM327 'AT SP' protocol number: 6 = ISO 15765-4 CAN 11-bit/500 kbit/s, 7 = 29-bit/500 kbit/s. The app sets no other protocol."
         },
         "note": { "type": "string" }
       }
@@ -44,8 +44,8 @@
         "properties": {
           "hdr": {
             "type": "string",
-            "pattern": "^([0-9A-Fa-f]{3}|[0-9A-Fa-f]{8})$",
-            "description": "Request CAN id / tester address: 3 hex digits (11-bit) or 8 (29-bit). Sent to the adapter via 'AT SH'. E.g. '6F1' (BMW tester)."
+            "pattern": "^([67][0-9A-Fa-f]{2}|18[Dd][AaBb][0-9A-Fa-f]{2}[Ff]1)$",
+            "description": "Request CAN id / tester address. Diagnostic request ids only: 11-bit 6xx or 7xx, or 29-bit 18DAxxF1 / 18DBxxF1. Sent to the adapter via 'AT SH'. E.g. '6F1' (BMW tester)."
           },
           "rax": {
             "type": "string",
@@ -55,7 +55,7 @@
           "eax": {
             "type": "string",
             "pattern": "^[0-9A-Fa-f]{2}$",
-            "description": "Optional extended (target) address byte for BMW multi-ECU tester addressing, 2 hex digits. E.g. '07' for the SME."
+            "description": "Optional extended (target) address byte for BMW multi-ECU tester addressing, 2 hex digits. E.g. '07' for the SME. With it a request (service + payload) is 1, 2, 3, 5 or 6 bytes."
           },
           "cmd": {
             "type": "object",
