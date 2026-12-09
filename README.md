@@ -25,8 +25,9 @@ The protocol + engine layers are **pure Dart** (no Flutter dependency) so they r
 
 Per-vehicle JSON in [`signalsets/`](signalsets/), using the **[OBDb](https://github.com/OBDb) v3** schema (CC BY-SA 4.0) so existing community definitions can be imported directly. See [`signalsets/signalset.schema.json`](signalsets/signalset.schema.json).
 
-- [`BMW-330e-2018/v01.json`](signalsets/BMW-330e-2018/v01.json) — full SME BMS set, derived from OBDb/BMW-i3s (high confidence; offsets flagged for validation).
-- [`Cadillac-Lyriq-2025/v01.json`](signalsets/Cadillac-Lyriq-2025/v01.json) — J1979 baseline plus on-vehicle-confirmed HV signals (pack voltage, battery temps, pack current via ECU 17 `2414`); consolidated DID map in [`docs/lyriq-did-map.md`](docs/lyriq-did-map.md). Per-cell BSM data is gateway-blocked (see Status).
+- [`BMW-330e-2018/v03.json`](signalsets/BMW-330e-2018/v03.json) — the battery manager (SME), 12 V history from the engine ECU (DME) and motor signals (EME), read on the car over the OBD port. Layouts come from the BMW i3 (OBDb, OVMS) and BMW job documentation; signals without a cross-check carry a `?` on their unit. See [`docs/bmw-330e-sme.md`](docs/bmw-330e-sme.md).
+- [`Cadillac-Lyriq-2025/v03.json`](signalsets/Cadillac-Lyriq-2025/v03.json) — J1979 baseline plus pack current (ECU 17 `2414`) and coolant temperatures (`40E5`/`40E6`) confirmed on the car; the other reads are marked unconfirmed. Consolidated DID map in [`docs/lyriq-did-map.md`](docs/lyriq-did-map.md). Per-cell data is gateway-blocked (see Status).
+- [`Ford-F-150-Lightning-2022/v01.json`](signalsets/Ford-F-150-Lightning-2022/v01.json) and [`Ford-F-150-Hybrid-2021/v01.json`](signalsets/Ford-F-150-Hybrid-2021/v01.json) — imported from OBDb, not read on a truck by this project. See [`docs/obdb-imports.md`](docs/obdb-imports.md).
 
 ## Hardware
 
@@ -43,18 +44,18 @@ Any BLE ELM327 adapter works. Every on-vehicle reading so far, on both the BMW 3
 
 ```
 flutter pub get
-flutter test           # 54 tests, no device needed
+flutter test           # full suite, no device needed
 flutter run            # on a connected iOS/Android device
 ```
 
-No adapter or car? Tap **"Try demo mode (no adapter)"** on the home screen — a
-built-in `SimulatedBmwSource` feeds synthetic SME responses through the real
+No adapter or car? Tap **"Demo: BMW"** or **"Demo: Lyriq"** on the home screen — a
+built-in simulated source feeds synthetic responses through the real
 decode pipeline so the dashboard, report, and PDF/CSV/JSON export all work.
 
 ## Status
 
-Working end-to-end in software **and validated on-vehicle** for the Cadillac
-Lyriq's core HV signals. Detailed, current state lives in
+Working end-to-end in software **and read on-vehicle** on the Cadillac Lyriq
+and the BMW 330e. Detailed, current state lives in
 [`docs/lyriq-did-map.md`](docs/lyriq-did-map.md) and
 [`docs/on-vehicle-validation.md`](docs/on-vehicle-validation.md).
 
@@ -67,14 +68,22 @@ dashboard / report / capacity / scanner / terminal) · two-vehicle garage
 dashboard · BMW CarData scaffold (feature-flagged).
 
 Confirmed on-vehicle:
-- **Cadillac Lyriq** — pack voltage, battery temperatures, and pack current
-  (ECU 17, DID `2414`) confirmed; usable capacity measured at ~100% SoH via the
-  coulomb-counting capacity test; dynamics + odometer signals added. Confirmed
-  signals contributed upstream as
-  [OBDb/Cadillac-LYRIQ#14](https://github.com/OBDb/Cadillac-LYRIQ/pull/14).
-- **BMW 330e** — transport and standard J1979 PIDs confirmed working; the SME
-  (BMS) does **not** respond over the standard OBD port, so the SME signal set
-  remains inferred/unvalidated.
+- **Cadillac Lyriq** — pack current (ECU 17, DID `2414`) and coolant
+  temperatures (`40E5`/`40E6`) confirmed; usable capacity measured with the
+  coulomb-counting capacity test (~100 % in Sep 2026; 94 % on the 41→75 %
+  charge of 2026-11-29, 91–97 % allowing for dash rounding). No live pack
+  voltage is exposed: `2429`, first read as the nominal voltage, moves with
+  acceleration. Signals contributed upstream as
+  [OBDb/Cadillac-LYRIQ#14](https://github.com/OBDb/Cadillac-LYRIQ/pull/14),
+  with corrections in #25 and #37.
+- **BMW 330e** — J1979 PIDs and the SME battery manager (extended address
+  `07`) both read over the OBD port (2026-11-08, ~$20 clone adapter): SOC and
+  its window, current, cell temperatures, cell voltage and SoC min/max/avg,
+  SOH 83 % (BMW i3 layout, not ground-truthed). The SME, DME and EME also
+  answer while the car is plugged in and charging. See
+  [`docs/bmw-330e-sme.md`](docs/bmw-330e-sme.md).
+- **Ford F-150 Lightning and PowerBoost hybrid** — imported from OBDb; not
+  yet read on a truck.
 
 Known hard limits (proven on-vehicle, not fixable in software):
 - The Lyriq's central gateway **filters UDS requests to ECU CB** (Battery

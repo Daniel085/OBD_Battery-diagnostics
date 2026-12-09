@@ -6,27 +6,36 @@ Do all of this with the vehicle **stationary, in a safe location**, ignition on.
 
 ## BMW 330e (2018, F30)
 
-0. **First run `tools/bmw-sme-probe/sme_probe.py` on the Pi with the car
-   RUNNING** to confirm the SME answers correctly framed requests. Compare what
-   it reads with the BimmerLink reference values in `docs/bmw-330e-sme.md`.
-1. Pair a BLE ELM327 adapter; in the app select **BMW 330e**, Scan, connect.
-2. Confirm the dashboard populates SOC / SOH / pack voltage / current.
-3. **Validate the inferred offsets** (the reason values aren't yet trusted):
-   - `DDC0` cell temperature min/max — confirm the two 16-bit fields are ordered
-     min-then-max and scaled ÷100 °C. Compare against ambient / a known warm pack.
-   - `DFA0` cell voltage min/max/avg — confirm field order and ÷10000 V scaling;
-     min ≤ avg ≤ max must hold.
-   - `6335` SOH — confirm the value lands at payload bit offset 24 (byte 3).
-4. Cross-check SOC against the car's own iDrive energy display.
-5. At rest, confirm cell spread (max−min) is small (~≤20 mV on a healthy pack).
-6. If any field is shifted/misscaled, correct `bix`/`div`/`sign` in
-   `signalsets/BMW-330e-2018/v01.json`, bump to `v02`, and note it in provenance.
+**Status (2026-12):** the SME answers over the OBD port and the i3-derived
+layouts were read on the car (2026-11-08 onwards): SOC and window, current
+(sign checked on a charge), cell temperatures, cell voltage and SoC
+min/max/avg, pack voltage `DD66`. Details and reference values:
+`docs/bmw-330e-sme.md`. The current signal set is
+`signalsets/BMW-330e-2018/v03.json`. Still open:
+
+- [ ] SOH (83 %) against a second source; the 2026-11-15 charge supports it
+      (16.2 Ah per 100 % SOC) but there is no ground truth.
+- [ ] A per-cell voltage DID.
+- [ ] Motor speed with the car in Ready at a standstill (raw `27 10` means
+      the -5000 rpm offset applies, `00 00` that it does not), then moving.
+- [ ] The `?`-marked SME ageing signals and DME 12 V history against a
+      second tool; `HVBAT_AH_DISCHARGED` against integrated current.
+- [ ] Drive mode's shorter reply waits (`fastTiming`) on the car.
+
+To re-check a layout: run `tools/bmw-sme-probe/sme_probe.py` on the Pi, or
+the app's Signal check, and compare with `docs/bmw-330e-sme.md`. If a field
+is shifted or mis-scaled, correct it in a new signal-set version and note
+the provenance.
 
 ## Cadillac Lyriq (2025, Ultium)
 
-The HV-BMS DIDs are unknown; this is discovery, not validation.
+Pack current (`2414`) and the coolant temperatures (`40E5`/`40E6`) are
+confirmed; see `docs/lyriq-did-map.md` for every read and its standing. The
+Battery System Manager (ECU CB) is filtered by the gateway, so cell-level
+data is not reachable from the OBD port. What is left is discovery:
 
-1. Prefer an **OBDLink CX/MX+** (29-bit multiframe). Select **Cadillac Lyriq**.
+1. Any BLE ELM327 works (ours is a ~$20 clone); an **OBDLink CX/MX+** is
+   faster and holds the link better. Select **Cadillac Lyriq**.
 2. Confirm the J1979 baseline (speed `010D`, 12V `0142`) responds — proves the
    transport works.
    On this 29-bit car they answer on functional `18DB33F1` from ECU 17, not

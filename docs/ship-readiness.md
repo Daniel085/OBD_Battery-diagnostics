@@ -55,16 +55,16 @@ after demand signal.
 - [ ] **Error/session telemetry**: opt-in anonymous diagnostics (which
       adapter, which vehicle, which signals answered) — the data that tells us
       which models/adapters to support next. Needs privacy policy first.
-- [ ] App icon (current is the Flutter default).
-- [ ] Settings screen: units (°F option exists only in the HTML dashboard),
-      poll interval, advanced-mode toggle.
+- [x] App icon (`tools/app-icon`, in since TestFlight build 2).
+- [x] Settings screen: temperature (°C/°F) and distance (km/mi) units.
+- [ ] Settings: poll interval, advanced-mode toggle.
 
 ## Non-code gaps (Daniel)
 
 - [ ] **Name/brand** — "OBD Battery Diagnostics" is a description, not a
       product. Pick a name before TestFlight (bundle id + display name follow).
-- [ ] **Privacy policy** — App Store requirement, needed before any telemetry.
-      One page, host anywhere stable.
+- [x] **Privacy policy** — `PRIVACY.md` in the repo (2026-11-18). Revisit
+      before adding any telemetry.
 - [ ] **Crash reporting account** — Sentry or Firebase Crashlytics (free tier
       fine). Code wiring is trivial once the account/DSN exists.
 - [ ] **App Store assets** — screenshots (demo mode makes this easy),
@@ -84,21 +84,19 @@ after demand signal.
 - Read-only invariant is a marketing asset: "physically cannot write to your
   car" — keep it prominent and true.
 
-## TestFlight (internal testing) — status 2026-11-18
+## TestFlight — status 2026-12-08
 
-Code side done: unsigned `flutter build ios --release` builds (Flutter 3.50,
-Xcode 27.2, plugins via Swift Package Manager — no CocoaPods needed), build
-number set in `pubspec.yaml` (`0.1.0+1`; bump `+N` for every upload),
-`ITSAppUsesNonExemptEncryption = false` so uploads skip the export-compliance
-question, 1024 px icon has no alpha (still the Flutter default).
+Builds 1–7 have been uploaded; build 7 (`0.1.0+7`) went up on 2026-12-08 and
+`main` matches it. Who can install it (internal testers, external groups,
+Beta App Review) is managed in App Store Connect, not recorded here.
 
-Remaining, all account-side (Daniel):
-1. Xcode → Settings → Accounts: sign in with the Apple ID on team
-   `EB25CFP6UQ` (needs a paid Apple Developer Program membership).
-2. App Store Connect → Apps → New App: bundle id
-   `com.obddiag.obdBatteryDiagnostics`, display name of choice.
-3. `flutter build ipa --release`, then upload
-   `build/ios/ipa/*.ipa` with Xcode Organizer or Transporter.
-4. App Store Connect → TestFlight: add the tester (internal = already on the
-   team; external = email + a one-time Beta App Review, needs a privacy
-   policy URL and test notes, e.g. "use Demo mode, no car needed").
+For each new build:
+1. Bump `+N` in `pubspec.yaml` (`version: 0.1.0+N`); every upload needs a
+   new number. `ITSAppUsesNonExemptEncryption = false` is set, so uploads
+   skip the export-compliance question.
+2. `flutter build ipa --release`, then upload with Xcode Organizer (Xcode
+   must be signed in to the Apple ID on the developer team).
+3. Merge the build branch into `main` so `main` and TestFlight stay level.
+
+The team review of 2026-12-01 (`docs/reviews/`) lists blockers for the next
+build; check them off before uploading.

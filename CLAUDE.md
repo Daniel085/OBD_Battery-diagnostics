@@ -35,7 +35,7 @@ The README status section lags. Current state is tracked in `docs/` and git log:
 - `docs/write-access-ideas.md` — parking lot of routine/write candidates and
   the guardrails they would need. Ideas only; the read-only rule stands.
 
-## Current on-vehicle status (as of Aug 2026)
+## Current on-vehicle status (as of Dec 2026)
 
 - **Lyriq:** pack current (ECU 17, DID `2414`) and the coolant temps
   (`40E5`/`40E6`) confirmed on-vehicle; usable capacity measured ~100% SoH via
@@ -116,7 +116,7 @@ tools/          bmw-sme-probe, pi-logger (Pi-side scripts); obdb-import
 ```
 
 New data paths get a `ReplaySource`/capture-based test in `test/` — that's the
-established pattern (18 test files, all offline).
+established pattern (all test files run offline).
 
 ## Commands
 
