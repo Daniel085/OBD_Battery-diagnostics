@@ -342,11 +342,111 @@ Consequences:
   record the window bounds with each SOC.
 - Whether the 23.0–71.0 window persists into the next drive, and what the
   dash shows, is not known yet. One `DDBC` read before the next drive
-  answers it.
+  answers it. (Answered 2026-12-08: it does not persist; the top had moved
+  back up to 79.0 by the next charge. See below.)
 - `DFAA` (per-module SoH?) read 84, 84, 84, 83, 83 for the whole charge
   (11-15: 84, 84, 84, 84, 83): constant while SoC moved, as before.
 - `DF60`: both words ticked about hourly while charging (21:35, 22:37), as
   on 11-15.
+
+### Charges of 2026-12-07 and 12-08, and a drive in between: how the window moves
+
+Captures: `captures/bmw_chg_2026-12-07.txt` and `bmw_chg_2026-12-08.txt`
+(`sme_chglog.py` on the Pi), and `captures/bmw_drive_2026-12-08.txt`, the
+app's own recording of a 15-minute drive (13:23–13:38) that ended 5 minutes
+before the 12-08 charge started. No VIN in any of them.
+
+| | Window (cell SoC) | `DDBC` SOC | Cell SoC lowest / highest / average | Pack °C |
+|---|---|---|---|---|
+| 12-07 21:17, charge start | 23.0–79.0 | 77.4 % | 64.78 / 66.36 / 65.68 | 12–14 |
+| 12-07 22:11, charge end | 23.0–**74.0** | 100 % | 73.94 / 75.50 / 74.83 | 13–16 |
+| 12-08 13:23, drive start | 23.0–74.5 | 42.1 % | 44.14 / 47.10 / 46.26 | 14–16 |
+| 12-08 13:38, drive end | 23.0–74.5 | 16.4 % | 31.30 / 34.25 / 33.41 | 16–19 |
+| 12-08 13:43, charge start | 23.0–**78.0** | 16.2 % | 31.65 / 34.60 / 33.77 | 16–19 |
+| 12-08 15:35, charge end | **27.4**–79.0 | 100 % | 78.90 / 81.08 / 80.26 | 20–24 |
+
+**The SOC is computed from the lowest cell.** Over all 64 readings of the
+drive, `DDBC` SOC = (lowest cell SoC − bottom) / (top − bottom) to within
+±0.4 points of cell SoC. The highest cell and the average do not fit. The
+12-01 end of charge already looked like this (lowest cell at 99.7 % of the
+new window, shown as 100).
+
+**At the end of a charge the top is set just above the lowest cell.**
+12-01: lowest cell 70.87 → top 71.0. 12-07: 73.94 → 74.0. On 12-08 the
+top followed the lowest cell up through the taper in 0.5 steps (77.02 →
+77.5, 77.51 → 78.0, 78.53 → 79.0) with SOC held at 99.4 %, and SOC went
+to 100 % when the charge ended. So "full" means "the lowest cell has
+reached the top of the window", whatever cell SoC that is.
+
+**The window does not move while driving.** The top held at 74.5 through
+the whole drive (pulls of up to 83 A, stops and regen) and was 78.0 at the
+first reading of the next charge, 5 minutes after the drive ended. It also
+drifted between charges: 71.0 after the 12-01 charge, 79.0 at the start of
+the 12-07 one; 74.0 at the end of 12-07, 74.5 the next morning. So the SME
+probably recomputes the top when it goes to sleep or wakes up, not
+continuously.
+
+**The bottom moved for the first time.** It was 23.0 in every reading from
+12-01 to the last reading of the 12-08 charge, then 27.4 at the end of
+that charge (15:35:16). Why is not known. If it stays, the usable window
+is 51.6 points of cell SoC instead of 56: about 8 % less range shown for
+the same charge.
+
+**Where the charge reaches the cutoff.** The highest cell reaching
+4.149 V starts the taper every time; what moves is where that happens:
+
+| Charge | Pack °C | Cutoff reached at (average cell SoC) | Charge ended at |
+|---|---|---|---|
+| 11-15 | 22–28 | ~72 % | 76.4 % |
+| 12-01 | 13–20 | ~64 % | 72.2 % |
+| 12-07 | 12–16 | 67.2 % | 74.8 % |
+| 12-08 | 16–24 | 74.2 % | 80.3 % |
+
+Warmer packs and a drive just before give more charge before the cutoff.
+
+**Capacity is the same in both directions.** 12-08 charge: 13.5 Ah over
+46.5 points of average cell SoC = 29.0–29.1 Ah per 100 %. The drive: 3.73
+Ah out over 12.85 points = 29.0 Ah per 100 % (current read only every
+~13 s, so a rough figure). 11-15 and 12-01 gave 28.8 and 29.0.
+
+**`DFAC` counts completed charges (candidate).** Both words went up by one
+at the end of the 12-07 charge (2205 → 2206, 1570 → 1571) and of the
+12-08 charge (2206 → 2207, 1571 → 1572), and once between 12-01 and 12-07
+(the 12-01 log stopped just before that charge ended). They did not move
+within a charge, nor overnight and through the 12-08 drive. What separates the two words is not known.
+
+**Voltage spread: one cell (or a few) runs ahead of the others in both
+directions.** `DFA0` gives the lowest, highest and average cell voltage
+but no cell number, so this is about how far the outliers sit from the
+average:
+
+| | Lowest cell below average | Highest cell above average |
+|---|---|---|
+| Drive, at 30–83 A discharge | 100–190 mV | 30–57 mV |
+| Drive, 2 min stopped at ~1 A | 54–60 mV, still falling | 16–17 mV |
+| Charging at ~10 A, 45–75 % | 7–29 mV | 3–126 mV |
+
+On discharge the low cell sags; on charge the high cell rises (that cell
+is what hits 4.149 V and ends the charge). A cell with more internal
+resistance than the rest does both. Whether it is the same cell in both
+cases cannot be told from `DFA0`. Fitting the drive's steadier readings
+against current: the average cell drops ~4.2 mV per amp, the lowest cell
+~6.1 and the highest ~3.5 (rough: 2.4 s between the current read and the
+cell read, and polarization included). The lowest cell's extra sag is
+~1.2–1.7 mV/A, so it has roughly 40 % more apparent resistance than the
+average cell. The cell-SoC figures show the same asymmetry: the lowest cell
+sat 2.1 points below the average from the drive until the end of the 12-08
+charge, when the SME re-estimated it to 1.4. The highest cell sat 0.8
+above throughout. The low-side gap has moved from charge to charge (0.79
+on 11-15, 1.31 on 12-01, 0.90 on 12-07, 2.12 on 12-08) while the high side
+stayed at 0.6–0.9.
+
+What this means for health: nothing alarming in itself. But the car
+computes SOC, and sets "full", from its lowest cell, and ends a charge on
+its highest. So that outlier sets the usable range at both ends. The
+number to watch over time is how far the lowest cell sags below the
+average at a given current on a drive. A per-cell DID with cell numbers
+(see Next) would say whether it is a single cell.
 
 ## Per-module data: `DFA6`–`DFAD`, `DFC8` (11 slots, 5 modules)
 
