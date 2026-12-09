@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app/app_controller.dart';
+import '../transport/read_only_guard.dart';
 import 'share_sheet.dart';
 
-/// Raw ELM327 terminal: send arbitrary AT/OBD commands and see exactly what the
-/// adapter returns. This is the first thing to reach for when the dashboard is
-/// silent — it distinguishes "adapter not responding" from "adapter fine, car
-/// not answering" from "wrong protocol".
+/// Raw ELM327 terminal: send AT commands and read requests and see exactly
+/// what the adapter returns. This is the first thing to reach for when the
+/// dashboard is silent — it distinguishes "adapter not responding" from
+/// "adapter fine, car not answering" from "wrong protocol".
+///
+/// Read-only like the rest of the app: everything typed goes through
+/// [AppController.activeSource], which refuses anything that is not a read
+/// or one of the adapter commands the app itself uses (see [ReadOnlyGuard]);
+/// a refused command is shown as "Not sent: ...".
 class TerminalScreen extends StatefulWidget {
   const TerminalScreen({super.key});
 
@@ -41,13 +47,17 @@ class _TerminalScreenState extends State<TerminalScreen> {
   }
 
   /// Ordered probe that answers "can we talk to this car at all?".
-  /// ATZ/ATE0/ATI prove the adapter responds; ATDPN reports the negotiated
-  /// protocol; 0100 is the standard "which PIDs do you support" request — if
+  /// ATZ/ATE0/ATI prove the adapter responds; ATDPN reports the protocol in
+  /// use; 0100 is the standard "which PIDs do you support" request — if
   /// that answers, the vehicle bus is genuinely reachable.
-  static const _handshake = <String>[
-    'ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATSP0',
-    'ATI', 'ATRV', 'ATDPN', '0100', '010C', '010D', '0142',
-  ];
+  ///
+  /// [obdProtocol] is the connected vehicle's (`ATSP6` or `ATSP7`), the one
+  /// the app's own set-up uses: the read-only guard lets no other through,
+  /// and the dashboard's reads resume on it when this screen closes.
+  static List<String> _handshake(int obdProtocol) => [
+        'ATZ', 'ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATSP$obdProtocol',
+        'ATI', 'ATRV', 'ATDPN', '0100', '010C', '010D', '0142',
+      ];
 
   Future<void> _send(String cmd) async {
     final c = context.read<AppController>();
@@ -61,6 +71,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
       await _adapterHeld;
       final resp = await source.send(cmd, timeout: const Duration(seconds: 6));
       setState(() => _log.add(_Entry(cmd, resp.trim())));
+    } on ReadOnlyViolation catch (e) {
+      setState(() => _log.add(_Entry(cmd, e.message, failed: true)));
     } catch (e) {
       setState(() => _log.add(_Entry(cmd, '$e', failed: true)));
     } finally {
@@ -74,7 +86,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
   }
 
   Future<void> _runHandshake() async {
-    for (final cmd in _handshake) {
+    final protocol = _controller.signalSet?.protocol.obdProtocol ?? 6;
+    for (final cmd in _handshake(protocol)) {
       if (!mounted) return;
       await _send(cmd);
     }
@@ -151,9 +164,11 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         'Tap "Run handshake" to check the adapter and the '
                         'vehicle bus:\n\n'
                         'ATI / ATRV → adapter alive, battery voltage\n'
-                        'ATDPN → negotiated OBD protocol\n'
+                        'ATDPN → OBD protocol in use\n'
                         '0100 → vehicle answers (bus reachable)\n\n'
-                        'Or type any command below.',
+                        'Or type a command below. Only read requests '
+                        '(22, 19, 01) and the adapter commands the app '
+                        'itself uses are sent.',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13),
                       ),

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'package:obd_battery_diagnostics/app/app_controller.dart';
 import 'package:obd_battery_diagnostics/app/signal_set_repository.dart';
+import 'package:obd_battery_diagnostics/engine/battery_health.dart';
 import 'package:obd_battery_diagnostics/engine/diagnostics_client.dart';
 import 'package:obd_battery_diagnostics/engine/display_units.dart';
 import 'package:obd_battery_diagnostics/engine/signal_set.dart';
@@ -17,6 +18,8 @@ import 'package:obd_battery_diagnostics/transport/simulated_source.dart';
 import 'package:obd_battery_diagnostics/ui/dashboard_screen.dart';
 import 'package:obd_battery_diagnostics/ui/drive_screen.dart';
 import 'package:obd_battery_diagnostics/ui/home_screen.dart';
+import 'package:obd_battery_diagnostics/ui/report_pdf.dart';
+import 'package:obd_battery_diagnostics/ui/report_screen.dart';
 import 'package:obd_battery_diagnostics/ui/settings_screen.dart';
 import 'package:obd_battery_diagnostics/ui/signal_check_screen.dart';
 
@@ -683,5 +686,130 @@ void main() {
     expect(controller.adapterHeld, isFalse);
     await tester.runAsync(controller.disconnect);
     controller.dispose();
+  });
+
+  group('report screen', () {
+    Future<void> show(WidgetTester tester, AppController controller) =>
+        tester.pumpWidget(
+          ChangeNotifierProvider<AppController>.value(
+            value: controller,
+            child: const MaterialApp(home: ReportScreen()),
+          ),
+        );
+
+    // A demo session of a bundled signal set, up to its first readings.
+    Future<AppController> demo(WidgetTester tester, String vehicleId,
+        DataSource source) async {
+      final vehicle =
+          SignalSetRepository.catalogue.firstWhere((v) => v.id == vehicleId);
+      final set =
+          SignalSet.parse(File(vehicle.assetPath).readAsStringSync());
+      final controller = AppController(repository: _FixedRepo(set));
+      await tester.runAsync(() async {
+        await controller.connectWithSource(source, vehicle, demo: true);
+        for (var i = 0; i < 200 && controller.latest.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 25));
+        }
+      });
+      expect(controller.latest, isNotEmpty);
+      return controller;
+    }
+
+    bool pdfEnabled(WidgetTester tester) =>
+        tester
+            .widget<IconButton>(
+                find.widgetWithIcon(IconButton, Icons.picture_as_pdf))
+            .onPressed !=
+        null;
+    bool shareEnabled(WidgetTester tester) => tester
+        .widget<PopupMenuButton<String>>(find.byType(PopupMenuButton<String>))
+        .enabled;
+
+    testWidgets('no readings: says so, export and share are off',
+        (tester) async {
+      final controller = AppController();
+      await show(tester, controller);
+
+      expect(find.text('Overall: Not assessed'), findsOneWidget);
+      expect(find.text('No readings yet, so nothing was assessed.'),
+          findsOneWidget);
+      expect(find.textContaining('Nothing has been read from the vehicle'),
+          findsOneWidget);
+      expect(find.textContaining('OK'), findsNothing);
+      expect(pdfEnabled(tester), isFalse);
+      expect(shareEnabled(tester), isFalse);
+
+      // The first readings arrive while the screen is open.
+      final set = SignalSet.parse(
+          File('signalsets/Cadillac-Lyriq-2025/v03.json').readAsStringSync());
+      final source = SimulatedLyriqSource();
+      await source.connect();
+      final client = DiagnosticsClient(source, set);
+      await client.initialize();
+      controller.latest.addAll(await client.readAll());
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      controller.notifyListeners();
+      await tester.pump();
+      expect(find.textContaining('Readings as of '), findsOneWidget);
+      expect(pdfEnabled(tester), isTrue);
+      expect(shareEnabled(tester), isTrue);
+      controller.dispose();
+    });
+
+    testWidgets('Lyriq demo: not assessed, and each check says why',
+        (tester) async {
+      final controller =
+          await demo(tester, 'Cadillac-Lyriq-2025', SimulatedLyriqSource());
+      await show(tester, controller);
+
+      expect(find.text('Overall: Not assessed'), findsOneWidget);
+      expect(find.textContaining('None of the 4 checks could run'),
+          findsWidgets);
+      expect(find.textContaining('Readings as of '), findsOneWidget);
+      expect(find.text('Checks'), findsOneWidget);
+      expect(find.text('State of health reported by the vehicle'),
+          findsOneWidget);
+      expect(
+          find.textContaining('Not assessed (not available on this vehicle)'),
+          findsNWidgets(4));
+      expect(find.textContaining('Overall: OK'), findsNothing);
+      expect(pdfEnabled(tester), isTrue);
+
+      final report = controller.buildReport();
+      expect(report.overall, OverallResult.notAssessed);
+      // The PDF renders the same report.
+      final pdf = await tester.runAsync(() => buildReportPdf(report));
+      expect(pdf, isNotEmpty);
+      await tester.runAsync(controller.disconnect);
+      controller.dispose();
+    });
+
+    testWidgets('BMW demo: the checks that ran are listed with their values',
+        (tester) async {
+      final controller =
+          await demo(tester, 'BMW-330e-2018', SimulatedBmwSource());
+      // Wait for the battery manager's values, which come after J1979.
+      await tester.runAsync(() async {
+        for (var i = 0;
+            i < 400 && !controller.latest.containsKey('HVBAT_SOH');
+            i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 25));
+        }
+      });
+      // The demo car sits near rest (about 1.5 A) with every value in range.
+      final report = controller.buildReport();
+      expect(report.overall, OverallResult.ok);
+      expect(report.checks.map((c) => c.status),
+          everyElement(CheckStatus.passed));
+      await show(tester, controller);
+      expect(find.text('Overall: OK'), findsOneWidget);
+      expect(find.text('No concern in the 4 of 4 checks that ran.'),
+          findsWidgets);
+      expect(find.text('Checks'), findsOneWidget);
+      expect(find.textContaining('No concern. Read 83.0 %'), findsOneWidget);
+      expect(find.textContaining('Not assessed'), findsNothing);
+      await tester.runAsync(controller.disconnect);
+      controller.dispose();
+    });
   });
 }

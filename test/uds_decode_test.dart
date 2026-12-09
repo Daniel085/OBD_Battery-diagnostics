@@ -40,6 +40,25 @@ void main() {
       }
     });
 
+    test('a negative response for another service is not this request\'s',
+        () {
+      // 7F 19 31 while waiting for the answer to a 0x22 read: a format
+      // error (not our reply), not "this DID was rejected".
+      expect(
+        () => parseResponse([0x7F, 0x19, 0x31],
+            requestService: 0x22, identifierLength: 2),
+        throwsFormatException,
+      );
+      // The same bytes are a rejection when 0x19 was what we asked.
+      expect(
+        () => parseResponse([0x7F, 0x19, 0x31],
+            requestService: 0x19, identifierLength: 1),
+        throwsA(isA<UdsNegativeResponse>()
+            .having((e) => e.requestedService, 'service', 0x19)
+            .having((e) => e.nrc, 'nrc', 0x31)),
+      );
+    });
+
     test('rejects a mismatched service echo', () {
       expect(
         () => parseResponse([0x50, 0xDD, 0xBC],

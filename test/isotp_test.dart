@@ -24,6 +24,17 @@ void main() {
       final data = [0x00, 0x09, 1, 2, 3, 4, 5, 6, 7, 8, 9];
       expect(reassemble([data]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
     });
+
+    test('a frame shorter than its declared length is a format error', () {
+      // Declares 5 bytes, carries 2: a FormatException, not a RangeError.
+      expect(() => reassemble([[0x05, 0x62, 0xDD]]), throwsFormatException);
+      expect(() => reassemble([[0x07]]), throwsFormatException);
+      // 0x0F is no valid classic length either.
+      expect(() => reassemble([[0x0F, 1, 2, 3, 4, 5, 6, 7]]),
+          throwsFormatException);
+      // Escape length past the end of the frame.
+      expect(() => reassemble([[0x00, 0x09, 1, 2, 3]]), throwsFormatException);
+    });
   });
 
   group('multi-frame', () {
@@ -53,6 +64,15 @@ void main() {
         () => r.addFrame([0x22, 7, 8, 9, 10, 11, 12, 13]), // expected seq 1
         throwsFormatException,
       );
+    });
+
+    test('a first frame declaring less than it carries does not throw', () {
+      // Declared 3 bytes in a frame with 6: cut to 3, and a consecutive
+      // frame after it adds nothing (it used to be a RangeError).
+      final r = IsoTpReassembler();
+      expect(r.addFrame([0x10, 0x03, 0x62, 0xDD, 0xBC, 1, 2, 3]),
+          [0x62, 0xDD, 0xBC]);
+      expect(r.addFrame([0x21, 4, 5, 6, 7, 8, 9, 10]), [0x62, 0xDD, 0xBC]);
     });
 
     test('rejects a consecutive frame with no first frame', () {

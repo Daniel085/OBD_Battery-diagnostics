@@ -65,6 +65,10 @@ class IsoTpReassembler {
           len = dataField[1];
           dataStart = 2;
         }
+        if (dataStart + len > dataField.length) {
+          throw FormatException('Truncated single frame: declares $len '
+              'byte(s), carries ${dataField.length - dataStart}');
+        }
         _expectedLength = len;
         _buffer
           ..clear()
@@ -77,9 +81,11 @@ class IsoTpReassembler {
           throw const FormatException('Truncated first frame');
         }
         _expectedLength = ((dataField[0] & 0x0F) << 8) | dataField[1];
+        // No more than the declared length, so a later consecutive frame
+        // never sees a negative remainder.
         _buffer
           ..clear()
-          ..addAll(dataField.sublist(2));
+          ..addAll(dataField.skip(2).take(_expectedLength!));
         _nextSeq = 1;
         _started = true;
         return isComplete ? List<int>.unmodifiable(_buffer) : null;

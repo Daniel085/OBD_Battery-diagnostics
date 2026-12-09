@@ -879,3 +879,22 @@ v03 amended: `451D` → `HVBAT_451D` (out of the SoH history and the BMS card),
 **Next:** a drive with the amended set to see whether `44C0` moves; a full
 lock each way while parked for the `4C2D` scale; a whole charge logged.
 
+## 2026-12-08 — upstream correction for `2429` and `434F`
+
+No new reads. OBDb/Cadillac-LYRIQ#37 corrects the two signals that went
+upstream (#14, #25) with meanings the 11-28/29 drives contradict: `2429`
+("nominal voltage") and `434F` ("battery temperature") keep their ids and
+formats, get descriptions of what the drives showed, and are hidden, the
+same treatment the maintainer accepted for `4127`/`4124` in #25. Figures in
+the PR were recomputed from the four session recordings: `2429` 301.5–410 V
+moving, exactly `0x5806` in 145 of 639 samples; `434F` = `0x60` in 431 of
+434 samples on 11-29 and 167 of 205 on 11-28.
+
+Not corrected upstream yet: `4127` (#25 says "not live"; it moves with the
+car on) and `4149` (38.8 A through every drive with nothing plugged in).
+The PR mentions both.
+
+**Next (unchanged, needs the car):** a full lock each way while parked for
+the `4C2D` scale (OBDb's ×0.022 would make the logged ±27,616 about ±608°);
+a drive with the amended set to see whether `44C0` moves; a whole charge
+logged.

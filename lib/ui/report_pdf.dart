@@ -23,6 +23,21 @@ PdfColor _severityColor(Severity s) {
   }
 }
 
+PdfColor _overallColor(OverallResult r) {
+  switch (r) {
+    case OverallResult.notAssessed:
+      return PdfColors.grey700;
+    case OverallResult.ok:
+      return _severityColor(Severity.ok);
+    case OverallResult.info:
+      return _severityColor(Severity.info);
+    case OverallResult.warning:
+      return _severityColor(Severity.warning);
+    case OverallResult.critical:
+      return _severityColor(Severity.critical);
+  }
+}
+
 /// [units] sets how temperatures are shown, in the readings table and the
 /// temperature-spread metric.
 Future<Uint8List> buildReportPdf(HealthReport report,
@@ -46,18 +61,36 @@ Future<Uint8List> buildReportPdf(HealthReport report,
             pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
               pw.Text('Vehicle: ${report.vehicle}'),
               if (report.vin != null) pw.Text('VIN: ${report.vin}'),
+              pw.Text('Readings as of: ${report.asOfText}'),
               pw.Text('Generated: ${report.generatedAt.toUtc().toIso8601String()}'),
             ]),
             pw.Container(
               padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: pw.BoxDecoration(
-                color: _severityColor(report.overallSeverity),
+                color: _overallColor(report.overall),
                 borderRadius: pw.BorderRadius.circular(6),
               ),
-              child: pw.Text(report.overallSeverity.name.toUpperCase(),
+              child: pw.Text(report.overallLabel.toUpperCase(),
                   style: const pw.TextStyle(color: PdfColors.white)),
             ),
           ],
+        ),
+        pw.SizedBox(height: 8),
+        pw.Text(report.overallSummary),
+        pw.SizedBox(height: 16),
+        pw.Text('Checks',
+            style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 6),
+        pw.TableHelper.fromTextArray(
+          headers: const ['Check', 'Result', 'What was read'],
+          data: report.checks
+              .map((c) => [c.title, c.statusLabel, c.detail])
+              .toList(),
+          columnWidths: const {
+            0: pw.FlexColumnWidth(3),
+            1: pw.FlexColumnWidth(3),
+            2: pw.FlexColumnWidth(5),
+          },
         ),
         pw.SizedBox(height: 16),
         pw.Text('Key metrics',

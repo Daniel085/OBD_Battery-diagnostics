@@ -66,7 +66,7 @@ class SignalFormat {
         bix: (j['bix'] as num?)?.toInt() ?? 0,
         len: (j['len'] as num).toInt(),
         sign: j['sign'] as bool? ?? false,
-        le: j['le'] as bool? ?? false,
+        le: _wholeBytesIfLe(j),
         sub: switch (j['sub']) {
           final Map<String, dynamic> m => SignalFormat.fromJson(m),
           _ => null,
@@ -90,8 +90,26 @@ class SignalFormat {
         },
       );
 
-  /// The name the signal set gives [value], or null when it has none.
-  String? labelFor(double value) => labels[value] ?? labels[value.round()];
+  /// The `le` option of a format, refused unless the field covers whole
+  /// bytes. The constructor's assert says the same but is gone in a release
+  /// build, so a signal set is checked here, when it loads.
+  static bool _wholeBytesIfLe(Map<String, dynamic> j) {
+    final le = j['le'] as bool? ?? false;
+    final bix = (j['bix'] as num?)?.toInt() ?? 0;
+    final len = (j['len'] as num).toInt();
+    if (le && (bix % 8 != 0 || len % 8 != 0)) {
+      throw FormatException(
+          'A little-endian field must cover whole bytes (bix $bix, len $len)');
+    }
+    return le;
+  }
+
+  /// The name the signal set gives [value], or null when it has none. Only a
+  /// whole number that is itself a key has a name: 0.4 is not "0".
+  String? labelFor(double value) =>
+      value.isFinite && value == value.truncateToDouble()
+          ? labels[value.toInt()]
+          : null;
 
   /// Extract the raw (unscaled) integer field from [payload].
   ///

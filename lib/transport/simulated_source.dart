@@ -14,6 +14,9 @@ import 'dart:math' as math;
 
 import 'data_source.dart';
 
+/// The reply to `ATZ`, as a real adapter gives it: its version banner.
+const _resetBanner = '\r\rELM327 v1.5 (simulated)\r\r>';
+
 class SimulatedBmwSource implements DataSource {
   bool _connected = false;
   final math.Random _rng = math.Random(42);
@@ -50,6 +53,7 @@ class SimulatedBmwSource implements DataSource {
         _cea = '';
         _customFc = false;
         _fcData = '';
+        return _resetBanner; // what an adapter says after a reset
       }
       return 'OK\r>';
     }
@@ -326,6 +330,7 @@ class SimulatedLyriqSource implements DataSource {
       _hdr = cmd.substring(4);
       return 'OK\r>';
     }
+    if (cmd == 'ATZ') return _resetBanner;
     if (cmd.startsWith('AT')) return 'OK\r>';
 
     if (cmd.startsWith('22') && cmd.length >= 6) {

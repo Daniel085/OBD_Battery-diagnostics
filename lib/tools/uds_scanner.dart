@@ -81,6 +81,30 @@ class UdsScanner {
     this.is29Bit = false,
   });
 
+  /// What is wrong with the addressing fields as typed (already trimmed),
+  /// in words for the user, or null when all three are usable. They go into
+  /// adapter commands as they are, so they must be plain hex of the right
+  /// length: [hdr] a diagnostic request id (6xx, 7xx, 18DAxxF1, 18DBxxF1),
+  /// [rax] 3 or 8 digits or empty, [eax] 2 digits or empty. Check before
+  /// anything is sent.
+  static String? addressingError({
+    required String hdr,
+    required String rax,
+    required String eax,
+  }) {
+    if (!isDiagnosticIdHex(hdr)) {
+      return 'Tester hdr must be a diagnostic id: 6xx, 7xx, 18DAxxF1 or '
+          '18DBxxF1.';
+    }
+    if (rax.isNotEmpty && !isCanIdHex(rax)) {
+      return 'Resp filter must be 3 or 8 hex digits, or empty.';
+    }
+    if (eax.isNotEmpty && !isAddressByteHex(eax)) {
+      return 'Ext addr must be 2 hex digits, or empty.';
+    }
+    return null;
+  }
+
   /// Classify a single reassembled response message for request DID [did].
   static DidScanResult classify(int did, List<int>? message) {
     if (message == null || message.isEmpty) {
@@ -127,7 +151,11 @@ class UdsScanner {
 
     List<int>? message;
     try {
-      final frames = parseFrames(raw, is29Bit: is29Bit);
+      // Another ECU's frames are not this ECU's answer.
+      final frames = framesFromEcu(parseFrames(raw, is29Bit: is29Bit),
+          rax: responseFilter,
+          addressByte:
+              extendedAddress == null ? null : testerAddressOf(requestHeader));
       if (frames.isEmpty) return DidScanResult(did, DidStatus.noData);
       message = reassemble(responseDataFields(frames,
           extendedAddressing: extendedAddress != null));

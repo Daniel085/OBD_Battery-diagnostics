@@ -91,10 +91,27 @@ class _CapacityScreenState extends State<CapacityScreen> {
     );
   }
 
+  /// Demo mode: the test runs on simulated current and is kept apart from
+  /// the real one, so say that the usual promises do not hold for it.
+  Widget _demoNote() => const Padding(
+        padding: EdgeInsets.only(bottom: 12),
+        child: Card(
+          child: ListTile(
+            leading: Icon(Icons.science_outlined),
+            title: Text('Demo: simulated charge'),
+            subtitle: Text(
+              'Unlike a real test, this one is not saved. It ends with the '
+              'demo and never enters a car\'s SoH history or report.',
+            ),
+          ),
+        ),
+      );
+
   Widget _intro(AppController c) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (c.isDemo) _demoNote(),
         const Card(
           child: Padding(
             padding: EdgeInsets.all(16),
@@ -136,7 +153,9 @@ class _CapacityScreenState extends State<CapacityScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _statusCard(test, a, live),
+        if (c.isDemo) _demoNote(),
+        _statusCard(test, a, live,
+            connected: c.phase == ConnectionPhase.polling),
         const SizedBox(height: 12),
         RepaintBoundary(key: _shareKey, child: _resultsCard(test, a)),
         if (a.sohPct != null)
@@ -192,12 +211,18 @@ class _CapacityScreenState extends State<CapacityScreen> {
     );
   }
 
-  Widget _statusCard(CapacityTestSession test, CapacityAnalysis a, live) {
+  /// [connected] is false once the link has dropped (or before a reconnect
+  /// has finished): the car may well still be charging, but nothing here is
+  /// being read, so neither "Charging" nor a "live" current is claimed.
+  Widget _statusCard(CapacityTestSession test, CapacityAnalysis a, live,
+      {required bool connected}) {
     final (icon, label) = test.isFinished
         ? (Icons.flag, 'Finished')
-        : a.chargingNow
-            ? (Icons.bolt, 'Charging — ${a.segments.last.meanAmps.abs().toStringAsFixed(1)} A avg')
-            : (Icons.hourglass_empty, 'Waiting for charge current');
+        : !connected
+            ? (Icons.link_off, 'Not connected: the test resumes on reconnect')
+            : a.chargingNow
+                ? (Icons.bolt, 'Charging — ${a.segments.last.meanAmps.abs().toStringAsFixed(1)} A avg')
+                : (Icons.hourglass_empty, 'Waiting for charge current');
     return Card(
       child: ListTile(
         leading: Icon(icon),
@@ -205,7 +230,8 @@ class _CapacityScreenState extends State<CapacityScreen> {
         subtitle: Text([
           'started ${_fmtTime(test.startedAt)}',
           if (live != null)
-            'live: ${live.value.toStringAsFixed(1)} A',
+            '${connected ? 'live' : 'last read'}: '
+                '${live.value.toStringAsFixed(1)} A',
           '${test.samples.length} samples',
         ].join(' · ')),
       ),

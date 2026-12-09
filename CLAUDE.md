@@ -11,6 +11,11 @@ read by us: Ford F-150 Lightning (2022-2025) and F-150 PowerBoost hybrid
 
 - **Read-only.** The app only issues diagnostic reads (UDS `0x22`/`0x19`,
   J1979 mode 01). Never add code that writes to, codes, or clears an ECU.
+  This is enforced, not only promised: every source the controller hands
+  out is wrapped in `ReadOnlyGuard` (`lib/transport/read_only_guard.dart`),
+  which forwards only read requests and an allow-list of adapter commands,
+  and the signal-set loader rejects any other service. Do not route a send
+  around it, and do not widen the allow-list without the security review.
 - **Vehicle knowledge lives in data, not code.** All per-vehicle DIDs/PIDs,
   offsets, and formulas belong in `signalsets/<vehicle>/vXX.json` (OBDb v3
   schema, see `signalsets/signalset.schema.json`). No vehicle-specific logic
@@ -35,7 +40,7 @@ The README status section lags. Current state is tracked in `docs/` and git log:
 - `docs/write-access-ideas.md` — parking lot of routine/write candidates and
   the guardrails they would need. Ideas only; the read-only rule stands.
 
-## Current on-vehicle status (as of Aug 2026)
+## Current on-vehicle status (as of Dec 2026)
 
 - **Lyriq:** pack current (ECU 17, DID `2414`) and the coolant temps
   (`40E5`/`40E6`) confirmed on-vehicle; usable capacity measured ~100% SoH via
@@ -48,7 +53,10 @@ The README status section lags. Current state is tracked in `docs/` and git log:
   0x60 driving, 0x46 parked, 0x64 with `443C`/`4441`), `4127` is live with
   the car on (32.75 = off), `4149` is neither a live nor a held pilot, `451D`
   reads 41 (not SOH; out of the SoH history), and J1979 answers on
-  `18DB33F1`, not `7DF`. Some of those went upstream under the old meanings.
+  `18DB33F1`, not `7DF`. Some of those went upstream under the old meanings;
+  the correction for `2429` and `434F` is OBDb/Cadillac-LYRIQ#37 (opened
+  2026-12-08, both hidden upstream once merged). `4127` and `4149` are still
+  described upstream as they looked before the drives.
   A locked phone suspends the app and stops the recording.
 - **Lyriq hard blocker:** ECU CB (Battery System Manager) answers J1979 but the
   central gateway **filters UDS requests to it**. This is proven on-vehicle and
@@ -105,6 +113,8 @@ lib/transport/  DataSource impls: elm_ble_source (BLE ELM327), doip_source,
                 simulated_source, bmw_cardata_source (feature-flagged);
                 recording_source (wraps the live source, one text line per
                 exchange; `Recording.parse` reads a capture back)
+                read_only_guard (outermost wrapper: refuses anything
+                that is not a read or an allow-listed adapter command)
 lib/tools/      uds_scanner (DID sweeps), correlation (signal identification),
                 signal_check (every request of a signal set once: answered /
                 rejected / silent, shareable report with the raw replies)
@@ -113,7 +123,7 @@ tools/          bmw-sme-probe, pi-logger (Pi-side scripts); obdb-import
 ```
 
 New data paths get a `ReplaySource`/capture-based test in `test/` — that's the
-established pattern (18 test files, all offline).
+established pattern (all test files run offline).
 
 ## Commands
 
@@ -165,6 +175,17 @@ flutter run -d <simulator-udid>   # iOS Simulator (see gotcha below)
   value is shown as days or years (`DisplayUnits.display`); `fmt.map` names
   values (`0` → "OK"); `pack.ratedAh` in a signal set turns lifetime Ah into
   the report's `equivalent_full_cycles`. `fmt.le` reads little-endian fields.
+- **Read-only guard (new 2026-12-08, NOT yet run on a real adapter):** AT
+  commands must match its allow-list exactly; headers must be diagnostic
+  ids (`6xx`/`7xx` or `18DAxxF1`/`18DBxxF1`); hex requests must start `22`,
+  `19` or `01`. A new adapter command or an unusual header needs an
+  allow-list entry and a test, or the app's own polling is refused (the
+  test in `test/read_only_guard_test.dart` drives every bundled set through
+  it). Its extended-addressing state clears only on `ATCEA` → `OK` or `ATZ`
+  → a banner containing `ELM327`; while unknown, 4- and 7-byte requests are
+  refused. The terminal handshake now sends `ATSP6`/`ATSP7`, not `ATSP0`.
+  A refused command shows "Not sent: …" and leaves a `#` note in the capture.
+  First real session: check the capture for `not sent` lines.
 - **One talker at a time:** the adapter takes one command at a time and
   keeps header/filter state. Anything that talks to it outside the poll loop
   (terminal, DID scanner, signal check) goes through

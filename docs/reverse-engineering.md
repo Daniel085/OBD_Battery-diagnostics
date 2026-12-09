@@ -30,16 +30,17 @@ guessing battery DIDs. Then move to `4000–43FF` / `43xx` / `83xx` on the BECM.
 
 ## 0. Get the right adapter
 
-For GM Ultium (Lyriq), the battery ECUs are on **29-bit CAN**. A genuine STN
-adapter (**OBDLink CX/MX+**) is strongly recommended; many ELM327 clones cannot
-do 29-bit multi-frame ISO-TP and will simply return `NO DATA` for the BMS. The
-app flags this case so you don't chase a dead end.
+For GM Ultium (Lyriq), the battery ECUs are on **29-bit CAN**. Our ~$20
+Viecar clone handles 29-bit multi-frame ISO-TP on the Lyriq, so a clone is
+enough to start. A genuine STN adapter (**OBDLink CX/MX+**) is faster and
+holds its connection better. If an adapter returns `NO DATA` to every 29-bit
+request, try another adapter before concluding the ECU is silent.
 
 ## 1. Confirm the protocol + find responding ECUs
 
 Set `protocol.canFormat = "29bit"` and try the GM tester/response ids. Standard
 J1979 mode-01 PIDs (speed `010D`, 12V `0142`) respond even on the Lyriq and are
-the confirmed baseline in `signalsets/Cadillac-Lyriq-2025/v02.json` — use them to
+the confirmed baseline in `signalsets/Cadillac-Lyriq-2025/v03.json` — use them to
 prove the transport works before hunting BMS DIDs.
 
 ## 2. Sweep DIDs (`UdsScanner`)

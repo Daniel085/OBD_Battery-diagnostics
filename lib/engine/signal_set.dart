@@ -7,6 +7,7 @@ library;
 
 import 'dart:convert';
 
+import '../protocol/uds.dart';
 import 'formula.dart';
 
 export 'formula.dart' show SignalFormat;
@@ -31,11 +32,21 @@ class Protocol {
 
   const Protocol({required this.canFormat, this.obdProtocol, this.note});
 
-  factory Protocol.fromJson(Map<String, dynamic> j) => Protocol(
-        canFormat: _canFormatFromString(j['canFormat'] as String),
-        obdProtocol: (j['obdProtocol'] as num?)?.toInt(),
-        note: j['note'] as String?,
-      );
+  factory Protocol.fromJson(Map<String, dynamic> j) {
+    // Only ISO 15765-4 CAN at 500 kbit/s: 11-bit (6) or 29-bit (7). The
+    // number goes into the adapter's ATSP command, and the read-only guard
+    // lets no other protocol through.
+    final obdProtocol = j['obdProtocol'] as num?;
+    if (obdProtocol != null && obdProtocol != 6 && obdProtocol != 7) {
+      throw FormatException('obdProtocol $obdProtocol is not supported: '
+          'only 6 (CAN 11-bit, 500 kbit/s) or 7 (CAN 29-bit, 500 kbit/s)');
+    }
+    return Protocol(
+      canFormat: _canFormatFromString(j['canFormat'] as String),
+      obdProtocol: obdProtocol?.toInt(),
+      note: j['note'] as String?,
+    );
+  }
 }
 
 class Signal {
@@ -58,6 +69,25 @@ class Signal {
         fmt: SignalFormat.fromJson(j['fmt'] as Map<String, dynamic>),
       );
 }
+
+final _canIdHex = RegExp(r'^(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{8})$');
+final _diagnosticIdHex = RegExp(
+    r'^(?:[67][0-9A-Fa-f]{2}|18[Dd][AaBb][0-9A-Fa-f]{2}[Ff]1)$');
+final _hexByte = RegExp(r'^[0-9A-Fa-f]{2}$');
+final _hexBytes = RegExp(r'^(?:[0-9A-Fa-f]{2})*$');
+
+/// A CAN id as the adapter takes it (`rax`): 3 hex digits (11-bit) or 8
+/// (29-bit), nothing else. It goes into an adapter command as it is, so
+/// anything looser could carry a second command.
+bool isCanIdHex(String s) => _canIdHex.hasMatch(s);
+
+/// A CAN id diagnostic requests are sent from (`hdr`): 11-bit `6xx` or
+/// `7xx`, or 29-bit `18DAxxF1` / `18DBxxF1`. Requests go out on no other id:
+/// elsewhere on the bus the same bytes can be a control message.
+bool isDiagnosticIdHex(String s) => _diagnosticIdHex.hasMatch(s);
+
+/// An extended-address byte (`eax`): exactly 2 hex digits.
+bool isAddressByteHex(String s) => _hexByte.hasMatch(s);
 
 class Command {
   /// Request CAN id / tester address (hex string, e.g. "6F1"). Sent via AT SH.
@@ -99,12 +129,46 @@ class Command {
       throw const FormatException('cmd must have exactly one {service: payload} entry');
     }
     final entry = cmd.entries.first;
+    final service = entry.key;
+    final payload = entry.value as String? ?? '';
+    // Read-only: a signal set can ask for reads and nothing else.
+    if (!_hexByte.hasMatch(service) ||
+        !readServices.contains(int.parse(service, radix: 16))) {
+      throw FormatException('cmd service "$service" is not a read service '
+          '(22, 19 or 01); this app is read-only');
+    }
+    if (!_hexBytes.hasMatch(payload) || payload.length > 12) {
+      throw FormatException('cmd payload "$payload" must be whole hex bytes, '
+          'at most 6 (request "$service$payload")');
+    }
+    final hdr = j['hdr'] as String?;
+    final rax = j['rax'] as String?;
+    final eax = j['eax'] as String?;
+    if (hdr != null && !isDiagnosticIdHex(hdr)) {
+      throw FormatException('hdr "$hdr" must be a diagnostic request id: '
+          '6xx, 7xx, 18DAxxF1 or 18DBxxF1 (request "$service$payload")');
+    }
+    if (rax != null && !isCanIdHex(rax)) {
+      throw FormatException(
+          'rax "$rax" must be 3 or 8 hex digits (request "$service$payload")');
+    }
+    if (eax != null && !isAddressByteHex(eax)) {
+      throw FormatException(
+          'eax "$eax" must be 2 hex digits (request "$service$payload")');
+    }
+    if (eax != null && (payload.length == 6 || payload.length > 10)) {
+      // See ReadOnlyGuard: under extended addressing the length byte of a
+      // 4-byte request can be read as service 04 by other control units,
+      // and one frame carries 6 bytes at most.
+      throw FormatException('with eax a request is 1, 2, 3, 5 or 6 bytes '
+          '(request "$service$payload")');
+    }
     return Command(
-      hdr: j['hdr'] as String?,
-      rax: j['rax'] as String?,
-      eax: j['eax'] as String?,
-      service: entry.key,
-      payload: (entry.value as String? ?? ''),
+      hdr: hdr,
+      rax: rax,
+      eax: eax,
+      service: service,
+      payload: payload,
       signals: (j['signals'] as List<dynamic>? ?? const [])
           .map((s) => Signal.fromJson(s as Map<String, dynamic>))
           .toList(growable: false),

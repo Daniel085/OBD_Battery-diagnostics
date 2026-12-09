@@ -12,6 +12,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../protocol/doip.dart';
+import '../protocol/uds.dart';
+import 'read_only_guard.dart';
 import 'uds_transport.dart';
 
 /// Minimal byte-stream socket the DoIP transport drives.
@@ -149,6 +151,12 @@ class DoipSource implements UdsTransport {
   Future<Uint8List> request(int target, List<int> uds,
       {Duration? timeout}) async {
     if (!_connected) throw DoipException('DoIP not connected');
+    // The same read-only rule as on the adapter: reads, nothing else.
+    if (uds.isEmpty || !readServices.contains(uds.first)) {
+      throw ReadOnlyViolation(
+          uds.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+          ReadOnlyGuard.readsOnlyMessage);
+    }
     final to = timeout ?? config.responseTimeout;
 
     socket.add(diagnosticMessage(config.testerAddress, target, uds));
