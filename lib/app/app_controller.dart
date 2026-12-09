@@ -457,6 +457,10 @@ class AppController extends ChangeNotifier {
   /// loop running beside the new one (19 → 77 reads/s after three toggles).
   int _driveGeneration = 0;
 
+  /// Drive mode was ended by a failed connection, not by the user leaving
+  /// it (the drive screen is still open): [reconnect] goes back into it.
+  bool _driveInterrupted = false;
+
   /// Floor on the fast-poll cycle time. Real adapters take 50-100+ ms per
   /// round trip anyway; this only stops the simulated source from spinning
   /// the loop at absurd rates.
@@ -524,6 +528,7 @@ class AppController extends ChangeNotifier {
     _lastDriveExtras = DateTime.now();
 
     _driveMode = true;
+    _driveInterrupted = false;
     captureNote('drive mode on');
     // One signal polled in a loop: use the shortest reply wait that works.
     client.fastTiming = true;
@@ -538,6 +543,7 @@ class AppController extends ChangeNotifier {
   /// Leave drive mode and resume the normal all-signals poll (if still
   /// connected). The session object stays for review.
   void stopDriveMode() {
+    _driveInterrupted = false;
     if (!_driveMode) return;
     _driveMode = false;
     captureNote('drive mode off');
@@ -677,6 +683,7 @@ class AppController extends ChangeNotifier {
         if (!live()) return;
         if (_linkLost) {
           _driveMode = false;
+          _driveInterrupted = true;
           client.fastTiming = false;
           _linkDropped(details: '$f');
           return;
@@ -686,6 +693,7 @@ class AppController extends ChangeNotifier {
       } catch (e) {
         if (!live()) return;
         _driveMode = false;
+        _driveInterrupted = true;
         client.fastTiming = false;
         _fail(
           'Lost contact with the adapter during drive mode — reconnect and '
@@ -1033,6 +1041,7 @@ class AppController extends ChangeNotifier {
   Future<void> reconnect() async {
     final again = _reconnect;
     if (again == null) return;
+    _driveInterrupted = _driveInterrupted || _driveMode;
     _driveMode = false;
     _pollTimer?.cancel();
     _pollTimer = null;
@@ -1042,6 +1051,12 @@ class AppController extends ChangeNotifier {
       // The old link is already gone; nothing to close.
     }
     await again();
+    // Reconnected from the drive screen: back to the power feed. Without
+    // this the screen waited for samples that normal polling never sends.
+    // (Leaving the screen meanwhile clears the flag, see [stopDriveMode].)
+    if (_driveInterrupted && phase == ConnectionPhase.polling) {
+      startDriveMode();
+    }
   }
 
   /// When the newest value on screen was read; null with nothing read. After
@@ -1057,6 +1072,7 @@ class AppController extends ChangeNotifier {
   Future<void> disconnect() async {
     _reconnect = null;
     _driveMode = false;
+    _driveInterrupted = false;
     _pollTimer?.cancel();
     _pollTimer = null;
     await _source?.disconnect();

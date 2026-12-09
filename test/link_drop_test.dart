@@ -111,6 +111,40 @@ void main() {
       expect(source.sends, after, reason: 'the drive loop must stop');
       controller.dispose();
     });
+
+    test('drive mode: reconnecting goes back into it, unless the user left',
+        () async {
+      final controller = AppController(
+          repository: _InMemoryRepo(_load(_lyriq.assetPath)));
+      final source = _DroppableSource(SimulatedLyriqSource());
+      await controller.connectWithSource(source, _lyriq);
+      expect(controller.startDriveMode(), isTrue);
+      await _until(() => (controller.driveSession?.sampleCount ?? 0) > 2);
+      source.drop();
+      await _until(() => controller.phase == ConnectionPhase.error);
+      expect(controller.driveModeActive, isFalse);
+
+      // Still on the drive screen: Reconnect resumes the power feed (the
+      // screen used to wait for samples the normal poll never sends).
+      await controller.reconnect();
+      expect(controller.phase, ConnectionPhase.polling);
+      expect(controller.driveModeActive, isTrue);
+      await _until(() => (controller.driveSession?.sampleCount ?? 0) > 2);
+
+      // Dropped again, but this time the user leaves the drive screen
+      // (which stops drive mode) before reconnecting: normal polling.
+      source.drop();
+      await _until(() => controller.phase == ConnectionPhase.error);
+      controller.stopDriveMode();
+      await controller.reconnect();
+      expect(controller.phase, ConnectionPhase.polling);
+      expect(controller.driveModeActive, isFalse);
+      await _until(() => controller.latest.containsKey('HVBAT_TEMP_3'));
+      expect(controller.driveSession, isNull);
+
+      await controller.disconnect();
+      controller.dispose();
+    });
   });
 
   group('pack voltage for power figures', () {
