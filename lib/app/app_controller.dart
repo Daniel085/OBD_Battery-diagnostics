@@ -388,14 +388,15 @@ class AppController extends ChangeNotifier {
   }
 
   /// False for a vehicle whose signal set lacks the pack data the capacity
-  /// test grades against (it would otherwise grade against another car's).
-  bool get capacityTestAvailable =>
-      _signalSet == null || capacityConfig != null;
+  /// test grades against, and with no vehicle loaded at all: the test would
+  /// otherwise grade against the engine's built-in defaults, another car's.
+  bool get capacityTestAvailable => capacityConfig != null;
 
   void startCapacityTest() {
-    if (!capacityTestAvailable) return;
+    final config = capacityConfig;
+    if (config == null) return;
     final test = CapacityTestSession(
-        config: capacityConfig,
+        config: config,
         vehicle: selectedVehicle?.id ?? _signalSet?.vehicle);
     if (_demo) {
       _demoCapacityTest = test;
@@ -606,12 +607,9 @@ class AppController extends ChangeNotifier {
     if (rec == null || rec.finished) return;
     // Read whatever context signals the latest snapshot happens to hold; the
     // drive profile prioritises current, so temp/volts may be stale but are
-    // still useful. tempC uses the confirmed-live pack temp (40E5), not 4127
-    // or 434F (meaning unknown, see docs/lyriq-re-log.md 2026-11-28).
+    // still useful.
     final volts = packVolts?.volts;
-    final temp = latest['HVBAT_TEMP_3']?.value ??
-        latest['HVBAT_TEMP_MAIN']?.value ??
-        latest['HVBAT_CELLTEMP_MAX']?.value;
+    final temp = _packTempC;
     final speed = latest['VEHICLE_SPEED']?.value;
     rec.add(DriveTick(
       t: current.timestamp,
@@ -627,6 +625,27 @@ class AppController extends ChangeNotifier {
       _lastDriveSave = at;
       unawaited(_saveDriveRecord());
     }
+  }
+
+  /// One battery temperature (°C) to stand for the pack in a drive record:
+  /// the warmest cell where the vehicle has the cell-temperature triple,
+  /// else the warmest of its other HV-battery temperature signals. Found by
+  /// the canonical id and by the signal set's own group and unit, never by
+  /// one vehicle's ids. A value whose unit is not a confirmed `celsius` is
+  /// left out: the drive report has no way to mark it as unconfirmed.
+  double? get _packTempC {
+    final cell = latest['HVBAT_CELLTEMP_MAX'];
+    if (cell != null && cell.unit == 'celsius') return cell.value;
+    double? warmest;
+    for (final r in latest.values) {
+      if (r.signal.id.startsWith('HVBAT_') &&
+          r.signal.group == 'temperature' &&
+          r.unit == 'celsius' &&
+          (warmest == null || r.value > warmest)) {
+        warmest = r.value;
+      }
+    }
+    return warmest;
   }
 
   Future<void> _saveDriveRecord() async {
