@@ -11,8 +11,9 @@ ELM327 v2.2 clone (see docs/bmw-330e-sme.md):
   * The SME often answers `7F 22 78` (response pending) first, so timing is
     maxed and pending frames are skipped when decoding.
 
-Only UDS 0x22 reads and J1979 mode 01 are sent (plus the ISO-TP flow-control
-frame the adapter sends). Nothing is written, coded or cleared.
+Only UDS 0x22 reads, the 0x19 fault-memory read (--dtc) and J1979 mode 01
+are sent (plus the ISO-TP flow-control frame the adapter sends). Nothing is
+written, coded or cleared: 0x19 lists stored faults, it does not erase them.
 
 Run ON THE PI, car fully RUNNING (READY):
     python3 sme_probe.py                       # read + decode the known DIDs
@@ -22,6 +23,7 @@ Run ON THE PI, car fully RUNNING (READY):
     python3 sme_probe.py --read DFAC DF67 DF62           # raw-read chosen DIDs
     python3 sme_probe.py --target 3A --read DEA6 DEA7    # EME motor temps/rpm/torque
     python3 sme_probe.py --no-gate             # charging: J1979 silent, try SME
+    python3 sme_probe.py --target 12 --dtc     # list the DME's stored faults
 Output: printed and written to bmw_sme_<timestamp>.txt
 
 (sme_probe2.py / sme_probe3.py are the 2026-11-08 experiments that found the
@@ -166,6 +168,62 @@ def read_did(child, did, label=None):
     return data
 
 
+# Faults the DME (12) keeps for the under-bonnet "Zustart" battery and its
+# charge unit, from BMW's job documentation (docs/bmw-330e-aux-battery-
+# registration.md). Other codes are printed without a name.
+DTC_NAMES = {
+    0x218201: "charge unit: secondary battery defective",
+    0x218217: "charge unit for Zustart: secondary battery defective",
+    0x218218: "Zustart (under-bonnet) battery defective",
+    0x218219: "Zustart (under-bonnet) battery: ageing detected",
+}
+
+DTC_STATUS_BITS = ["testFailed", "failedThisCycle", "pending", "confirmed",
+                   "notCompletedSinceClear", "failedSinceClear",
+                   "notCompletedThisCycle", "warningIndicator"]
+
+
+def parse_dtcs(msg):
+    """`59 02 <availability mask> (<3-byte DTC> <status>)*` -> (mask, list of
+    (dtc, status)). None when [msg] is not a positive 19 02 reply."""
+    if not msg or len(msg) < 3 or msg[0] != 0x59 or msg[1] != 0x02:
+        return None
+    body = msg[3:]
+    return msg[2], [(int.from_bytes(body[i:i + 3], "big"), body[i + 3])
+                    for i in range(0, len(body) - 3, 4)]
+
+
+def read_dtcs(child, mask):
+    """UDS 0x19 02 <mask>: reportDTCByStatusMask. A read; clears nothing."""
+    raw = cmd(child, f"1902{mask:02X}", 8.0, quiet=True)
+    msg = uds_message(raw)
+    if msg is None:
+        out(f"  1902{mask:02X} -> no reply   [{raw.strip().replace(chr(13), ' | ')}]")
+        return None
+    if msg[0] == 0x7F:
+        out(f"  1902{mask:02X} -> negative response NRC 0x{msg[2]:02X}")
+        return None
+    parsed = parse_dtcs(msg)
+    if parsed is None:
+        out(f"  1902{mask:02X} -> unexpected reply {msg.hex(' ')}")
+        return None
+    avail, dtcs = parsed
+    out(f"  1902{mask:02X} -> {msg.hex(' ')}")
+    out(f"  {len(dtcs)} code(s) matching status mask 0x{mask:02X}, "
+        f"supported 0x{avail:02X}")
+    for dtc, status in dtcs:
+        bits = ",".join(n for b, n in enumerate(DTC_STATUS_BITS)
+                        if status & (1 << b))
+        name = DTC_NAMES.get(dtc)
+        out(f"    {dtc:06X}  status 0x{status:02X} [{bits}]"
+            + (f"  <== {name}" if name else ""))
+    hits = [d for d, _ in dtcs if d in DTC_NAMES]
+    out("  under-bonnet battery faults: "
+        + (", ".join(f"{d:06X}" for d in hits) if hits
+           else f"none matching mask 0x{mask:02X}"))
+    return dtcs
+
+
 def connect(child):
     for _ in range(8):
         child.sendline("connect")
@@ -188,6 +246,14 @@ def main():
                     help="ECU address (hex) for --sweep; default 07 = SME")
     ap.add_argument("--read", nargs="+", metavar="DID",
                     help="raw-read these DIDs on --target (e.g. counters)")
+    ap.add_argument("--dtc", action="store_true",
+                    help="list the stored faults of --target (UDS 0x19 02; "
+                         "a read, nothing is cleared)")
+    ap.add_argument("--dtc-mask", default="0C",
+                    help="status mask for --dtc (hex). Default 0C = pending or "
+                         "confirmed, the mask BMW's own fault read uses. 2D "
+                         "adds 'failed since the last clear'. FF lists all "
+                         "289 codes and overruns the Viecar's buffer")
     ap.add_argument("--fast", action="store_true",
                     help="short timeout for --sweep (fast ECUs like the DME; "
                          "the SME needs the default long one)")
@@ -195,6 +261,8 @@ def main():
                     help="keep going when J1979 is silent (engine ECU asleep, "
                          "e.g. plugged in and charging) and try the SME anyway")
     args = ap.parse_args()
+    if not 0 <= int(args.dtc_mask, 16) <= 0xFF:
+        ap.error("--dtc-mask is one byte (00-FF)")
 
     LOG = open(f"bmw_sme_{time.strftime('%Y%m%d_%H%M%S')}.txt", "w")
     child = pexpect.spawn(f"gatttool -b {MAC} -I", encoding="utf-8", timeout=20)
@@ -232,6 +300,12 @@ def main():
                 out(f"  {'':8}    = u32 " + " ".join(
                     str(int.from_bytes(data[i:i + 4], "big"))
                     for i in range(0, len(data), 4)))
+
+    if args.dtc:
+        target = int(args.target, 16)
+        out(f"\n== ECU {target:02X} fault memory (0x19 02, read only) ==")
+        ext_mode(child, target)
+        read_dtcs(child, int(args.dtc_mask, 16))
 
     if args.sweep:
         lo, hi = int(args.sweep[0], 16), int(args.sweep[1], 16)

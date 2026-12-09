@@ -22,7 +22,7 @@ class VehicleEntry {
 class SignalSetRepository {
   static const List<VehicleEntry> catalogue = [
     VehicleEntry('BMW-330e-2018', 'BMW 330e (2018, F30 PHEV)',
-        'signalsets/BMW-330e-2018/v02.json',
+        'signalsets/BMW-330e-2018/v03.json',
         note: 'Battery manager (SOC, SOH, cell V/temps) '
             '— confirmed on-vehicle'),
     VehicleEntry('Cadillac-Lyriq-2025', 'Cadillac Lyriq (2025, Ultium)',

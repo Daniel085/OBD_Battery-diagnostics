@@ -109,14 +109,25 @@ class HealthReport {
   });
 
   /// A metric's key as shown to a person: marked when it is unconfirmed.
-  String metricLabel(String key) =>
-      unconfirmedMetrics.contains(key) ? '$key (unconfirmed)' : key;
+  String metricLabel(String key, {DisplayUnits units = const DisplayUnits()}) {
+    final shown = _isSpreadCelsius(key) &&
+            units.temperature == TemperatureUnit.fahrenheit
+        ? '${key.substring(0, key.length - 'celsius'.length)}fahrenheit'
+        : key;
+    return unconfirmedMetrics.contains(key) ? '$shown (unconfirmed)' : shown;
+  }
+
+  /// A temperature difference stored in Celsius (`temp_spread_celsius`).
+  /// Shown in the display unit; the stored metric and exports stay Celsius.
+  static bool _isSpreadCelsius(String key) => key.endsWith('_spread_celsius');
 
   /// A metric's value as text. Metrics measured in hours also get the
-  /// duration in days or years: `8.9 years (78200 h)`.
-  String metricText(String key) {
-    final v = metrics[key];
+  /// duration in days or years: `8.9 years (78200 h)`. A temperature spread
+  /// follows the display unit, scaled without the offset (a difference).
+  String metricText(String key, {DisplayUnits units = const DisplayUnits()}) {
+    var v = metrics[key];
     if (v == null) return '—';
+    if (_isSpreadCelsius(key)) v = units.convertDelta('celsius', v);
     if (key.endsWith('_hours') && v.abs() >= 24) {
       final d = DisplayUnits.readableHours(v);
       return '${d.value.toStringAsFixed(1)} ${d.unit} (${v.round()} h)';

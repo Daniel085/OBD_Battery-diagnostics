@@ -1,0 +1,1266 @@
+{
+  "$schema": "../signalset.schema.json",
+  "vehicle": "BMW-330e-2018",
+  "description": "2018 BMW 330e (F30 PHEV). J1979 PIDs on 7EB/7E8 and the SME battery ECU (6F1 -> 607, BMW extended address 07), both read on-vehicle 2026-11-08 over the OBD port with an ELM327 v2.2 clone.",
+  "provenance": {
+    "derivedFrom": "OBDb/BMW-i3s (CC BY-SA 4.0) for the SME DID numbers; F30 layouts corrected from on-vehicle reads",
+    "confidence": "v02 (2026-11-08): SME read on-vehicle (captures/bmw_sme_2026-11-08.txt). Cross-checked vs BimmerLink on the same car/day: SOC window bounds (exact), cell V and cell SoC ranges, current, cell temps vs ambient. Same-moment check vs BimmerLink confirms DFA0 bytes 6-11 as the live cell-V triple. NOT ground-truthed: HVBAT_SOH (83 %, i3 layout). Pack voltage: the i3 DID DD68 returns 7F 22 31 on the F30; the F30 pack voltage is DD66 (found by DD00-DDFF sweep, consistent with 80 cells x avg cell V and BimmerLink). v01 -> v02: fixed the request framing (v01's SME reads never worked), DFA0 offsets moved (i3 layout was wrong for F30), DDBC/DDC0/DFA0 gained window/avg/cell-SoC signals. 2026-11-14: HVBAT_CURRENT negated (mul -1). The SME's raw sign is +charge; the app expects +discharge, so drive mode showed REGEN under load and the dashboard would have shown a plug-in charge as discharging. 2026-11-15: added the EME (3A) motor signals MOTOR_* from the i3 layout, UNCONFIRMED on this car (units marked '?'). 2026-11-15: added SME ageing/lifetime signals (DDB6 resistance health, DD6A isolation, DF60 hours, DD63 contactor count) from the i3 layout. They decode the 2026-11-08 capture to plausible values but are NOT cross-checked (units marked '?'); read every 5 minutes (freq 300) because each SME read takes ~1.25 s. Also 2026-11-15: 12 V battery signals LVBAT_* from the DME (address 12) recharge history 409D, decoded from captures/bmw_dme_2026-11-08.txt, NOT cross-checked (units marked '?'). 2026-11-15 second read, car charging (captures/bmw_2026-11-15.txt): SME, DME and EME all answer UDS while J1979 is silent. HVBAT_AGE_HOURS confirmed against the wall clock (+166 h in 166 h) and promoted. The other ageing figures and the 12 V history moved the way their layouts predict (hours +6, contactor count +32, 12 V header km = odometer) but are still not cross-checked. EME motor temperatures read on the car for the first time (53.3 / 55.4 degC after a drive); motor speed is still open (raw 0 while charging, dropped via nullmin). 2026-11-15 charge log (captures/bmw_chg_2026-11-15.txt): added HVBAT_AH_CHARGED (DD73, confirmed against integrated pack current) and HVBAT_AH_DISCHARGED (DD74, same layout, not yet seen counting). Both are little-endian: fmt.le, a local extension to the OBDb format. 2026-11-15: added HVBAT_MODULE_1..5_DEFECT (SME DFA6, one byte per module, 0 = no defect), UNCONFIRMED: all zero in the only read, matched to BimmerLink's 'Defective cells' page by shape. Later on 2026-11-15: module status 0 = OK confirmed by the owner (marks dropped, 0 shown as OK via fmt.map); HVBAT_HV_ON_HOURS promoted on the charge-log evidence. LVBAT_TOPUP_KM added (odometer of the latest 12 V top-up record). v03 (2026-12-08): 12 V section rebuilt on BMW job documentation for the DME 8xx family (EDIABAS file dme8ff_r, rev. 55, as published by the EdiabasX project; see docs/bmw-330e-aux-battery-registration.md). 409D: BMW's own field list matches the layout fitted from the i3 (so bytes 13/18 of a record are the HV SoC after all); all four top-up records are now exposed with their odometer, how long before the last park they ran, and how long the car had been parked (fmt.sub, a local extension: one field minus another). Added from the 2026-11-08/15 captures, scales taken from the job file's value ranges: 402B (battery sensor on the boot battery: volts, amps, temperature; volts agree with J1979 0142 within 20 mV on both days), 4022 (Ah in/out since registration, odometer at the last battery registration = 77,690 km, as docs/bmw-330e-sme.md had guessed), 409C (the under-bonnet battery's charger, BCU). Read on the car 2026-12-08 (Ready): 5736 / 5732, the under-bonnet battery's own voltage and current, answer and are added; 40C7, 40D9 and 5825 return NRC 0x31 and stay out. SGBD index (22 F150) = 0F 24 27, read 2026-12-08; the published job documentation lists no index values, so it is NOT confirmed that dme8ff_r is this DME's job file, and the scales fitted to its value ranges stay unconfirmed. Also 2026-12-08: the job file's 59A1-59AD (health %, fitted-at km, capacity, terminal V, SoC) all return NRC 0x31 on this car, which may mean absent or only readable in another diagnostic session; none is in the set. 402B is a 12 V voltage that agrees with J1979 0142 with the car on, when every 12 V reading sits at the DC/DC output, so which battery it measures is not established: LVBAT_VOLTAGE/CURRENT/TEMP are named neutrally and the voltage unit is marked.",
+    "license": "CC BY-SA 4.0"
+  },
+  "protocol": {
+    "canFormat": "11bit",
+    "obdProtocol": 6,
+    "note": "SME: tester 6F1, response 607, extended address 07 BEFORE the ISO-TP PCI. Adapter recipe: ATCAF1, ATCEA07, ATFCSH6F1, ATFCSD07300000, ATFCSM1, ATAT0, ATSTFF (see lib/transport/elm327_protocol.dart)."
+  },
+  "pack": {
+    "ratedAh": 26,
+    "_source": "Rated cell capacity of BMW's generation-3 PHEV packs. Not read from the car. Basis: BMW's press data for the F30 330e gives 7.6 kWh gross at 293 V nominal = 25.9 Ah; BMW training material for the later packs says the cell capacity rose 'from 26 Ah to 34 Ah' with generation 4; and BMW's EU battery-regulation sheet lists the later 330e pack (SP041) with a rated capacity of 34.0 Ah, i.e. BMW quotes the cell rating as the pack's rated Ah. No F30 document giving 26 Ah directly was found (2026-11-15).",
+    "ratedKwh": 5.7,
+    "nominalVoltage": 293,
+    "_capacityTest": "ratedKwh is BMW's usable (net) 5.7 kWh, because HVBAT_SOC is the usable-window SOC; nominal 293 V from BMW's press data."
+  },
+  "commands": [
+    {
+      "_confirmed": "on-vehicle 2026: 0xC7=199 -> 78.0%",
+      "hdr": "7DF",
+      "rax": "7EB",
+      "cmd": {
+        "01": "5B"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_SOC_STD",
+          "name": "HV battery charge (hybrid)",
+          "group": "summary",
+          "fmt": {
+            "bix": 0,
+            "len": 8,
+            "mul": 100,
+            "div": 255,
+            "unit": "percent"
+          }
+        }
+      ]
+    },
+    {
+      "_confirmed": "on-vehicle 2026: 0x5B=91 -> 51C",
+      "hdr": "7DF",
+      "rax": "7E8",
+      "cmd": {
+        "01": "5C"
+      },
+      "signals": [
+        {
+          "id": "ENGINE_OIL_TEMP",
+          "name": "Engine oil temperature",
+          "group": "temperature",
+          "fmt": {
+            "bix": 0,
+            "len": 8,
+            "add": -40,
+            "unit": "celsius"
+          }
+        }
+      ]
+    },
+    {
+      "_confirmed": "on-vehicle 2026: 0x41=65 -> 25C",
+      "hdr": "7DF",
+      "rax": "7E8",
+      "cmd": {
+        "01": "46"
+      },
+      "signals": [
+        {
+          "id": "AMBIENT_TEMP",
+          "name": "Ambient air temperature",
+          "group": "temperature",
+          "fmt": {
+            "bix": 0,
+            "len": 8,
+            "add": -40,
+            "unit": "celsius"
+          }
+        }
+      ]
+    },
+    {
+      "_confirmed": "on-vehicle 2026: 0x81=129 -> 50.6%",
+      "hdr": "7DF",
+      "rax": "7E8",
+      "cmd": {
+        "01": "2F"
+      },
+      "signals": [
+        {
+          "id": "FUEL_LEVEL",
+          "name": "Fuel level",
+          "group": "summary",
+          "fmt": {
+            "bix": 0,
+            "len": 8,
+            "mul": 100,
+            "div": 255,
+            "unit": "percent"
+          }
+        }
+      ]
+    },
+    {
+      "_confirmed": "on-vehicle 2026: 0x36D8=14040 -> 14.04V",
+      "hdr": "7DF",
+      "rax": "7E8",
+      "cmd": {
+        "01": "42"
+      },
+      "signals": [
+        {
+          "id": "CONTROL_MODULE_VOLTAGE",
+          "name": "Control module voltage",
+          "group": "summary",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "div": 1000,
+            "unit": "volts"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 00 00 00 53 -> 83 %. Layout from i3; plausible but NO ground truth yet (BimmerLink SoH is paywalled).",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "cmd": {
+        "22": "6335"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_SOH",
+          "name": "HV battery state of health (BMS-reported)",
+          "group": "summary",
+          "fmt": {
+            "bix": 24,
+            "len": 8,
+            "max": 100,
+            "unit": "percent"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 038B 030C 00F6 -> 90.7 / 78.0 / 24.6 %. Bounds match BimmerLink 'SOC Upper/Lower Bound' 78 / 25.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "cmd": {
+        "22": "DDBC"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_SOC",
+          "name": "HV battery state of charge (displayed)",
+          "group": "summary",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "max": 100,
+            "div": 10,
+            "unit": "percent"
+          }
+        },
+        {
+          "id": "HVBAT_SOC_WINDOW_MAX",
+          "name": "SOC window upper bound (raw cell SoC)",
+          "group": "summary",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "max": 100,
+            "div": 10,
+            "unit": "percent"
+          }
+        },
+        {
+          "id": "HVBAT_SOC_WINDOW_MIN",
+          "name": "SOC window lower bound (raw cell SoC)",
+          "group": "summary",
+          "fmt": {
+            "bix": 32,
+            "len": 16,
+            "max": 100,
+            "div": 10,
+            "unit": "percent"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DD sweep: 7B5F -> 315.83 V (u16 /100). 80 cells x avg 3.9518 V = 316.1 V at the same read; BimmerLink showed 317 V 15 min earlier at higher SoC. DDB4 reads within 0.05 V (7B5B) - pack-side vs link-side unknown; DDEF = 0x013B = 315 V integer.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "cmd": {
+        "22": "DD66"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_VOLTAGE",
+          "name": "HV battery pack voltage",
+          "group": "summary",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "max": 655.35,
+            "div": 100,
+            "unit": "volts"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: FFFFFF6C = raw -1.48 A with the car running and parked (BimmerLink parked: -1.28 A). 2026-11-13: 0000044E = raw +11.02 A while plug-in charging at ~3.2 kW (captures/bmw_chg_2026-11-13.txt).",
+      "_sign": "The SME reports charge as POSITIVE and discharge as negative. The app's HVBAT_CURRENT convention is the opposite (positive = discharge, negative = charge/regen, as on the Lyriq), so the raw value is negated here (mul -1). BimmerLink shows the raw sign, so the two apps disagree in sign by design.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "cmd": {
+        "22": "DD69"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_CURRENT",
+          "name": "HV battery pack current",
+          "group": "summary",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "max": 10000,
+            "min": -10000,
+            "mul": -1,
+            "div": 100,
+            "sign": true,
+            "unit": "amps"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 063F 06A3 0655 01 -> 15.99 / 16.99 / 16.21 C, ambient 15.5 C. min<avg<max holds. Trailing byte 01 unknown.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "cmd": {
+        "22": "DDC0"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_CELLTEMP_MIN",
+          "name": "HV battery cell temperature (min)",
+          "group": "temperature",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "max": 327.67,
+            "min": -327.67,
+            "div": 100,
+            "sign": true,
+            "unit": "celsius"
+          }
+        },
+        {
+          "id": "HVBAT_CELLTEMP_MAX",
+          "name": "HV battery cell temperature (max)",
+          "group": "temperature",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "max": 327.67,
+            "min": -327.67,
+            "div": 100,
+            "sign": true,
+            "unit": "celsius"
+          }
+        },
+        {
+          "id": "HVBAT_CELLTEMP_AVG",
+          "name": "HV battery cell temperature (avg)",
+          "group": "temperature",
+          "fmt": {
+            "bix": 32,
+            "len": 16,
+            "max": 327.67,
+            "min": -327.67,
+            "div": 100,
+            "sign": true,
+            "unit": "celsius"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 62-byte record of six [min,max,avg] u16 triples + trailer, NOT the i3 layout. Bytes 6-11 cell V /10000 (3.9669/3.9760/3.9724); bytes 24-29 cell SoC /100 (71.44/74.47/73.42). Bytes 30-35 are a SECOND cell-V triple (3.9880/3.9930/3.9904) - which one BimmerLink shows is unresolved. Bytes 0-5 (2364/2460/2424) and 18-23 (14881/18731/16235) unknown; 12-17 duplicate DDC0 temps. Bytes 58-61 = 00 01 2F 82 = 77,698 km = 48,279 mi; BimmerLink showed 48,281 mi. The same stamp appears in DME records, so it may be the odometer at the SME's last record rather than live; fine for SoH-history mileage.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "cmd": {
+        "22": "DFA0"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_CELL_V_MIN",
+          "name": "HV battery cell voltage (min)",
+          "group": "cells",
+          "fmt": {
+            "bix": 48,
+            "len": 16,
+            "max": 6.5535,
+            "div": 10000,
+            "unit": "volts"
+          }
+        },
+        {
+          "id": "HVBAT_CELL_V_MAX",
+          "name": "HV battery cell voltage (max)",
+          "group": "cells",
+          "fmt": {
+            "bix": 64,
+            "len": 16,
+            "max": 6.5535,
+            "div": 10000,
+            "unit": "volts"
+          }
+        },
+        {
+          "id": "HVBAT_CELL_V_AVG",
+          "name": "HV battery cell voltage (avg)",
+          "group": "cells",
+          "fmt": {
+            "bix": 80,
+            "len": 16,
+            "max": 6.5535,
+            "div": 10000,
+            "unit": "volts"
+          }
+        },
+        {
+          "id": "HVBAT_CELL_SOC_MIN",
+          "name": "HV battery cell SoC (min)",
+          "group": "cells",
+          "fmt": {
+            "bix": 192,
+            "len": 16,
+            "max": 100,
+            "div": 100,
+            "unit": "percent"
+          }
+        },
+        {
+          "id": "HVBAT_CELL_SOC_MAX",
+          "name": "HV battery cell SoC (max)",
+          "group": "cells",
+          "fmt": {
+            "bix": 208,
+            "len": 16,
+            "max": 100,
+            "div": 100,
+            "unit": "percent"
+          }
+        },
+        {
+          "id": "HVBAT_CELL_SOC_AVG",
+          "name": "HV battery cell SoC (avg)",
+          "group": "cells",
+          "fmt": {
+            "bix": 224,
+            "len": 16,
+            "max": 100,
+            "div": 100,
+            "unit": "percent"
+          }
+        },
+        {
+          "id": "ODOMETER",
+          "name": "Odometer (SME record stamp)",
+          "group": "vehicle",
+          "fmt": {
+            "bix": 464,
+            "len": 32,
+            "max": 4294967295,
+            "unit": "km"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DD sweep: 02 74 -> 62.8 %. i3 meaning: R_new / R_now x 100 (100 % = new, falls with age). 2026-11-15 (charging, captures/bmw_2026-11-15.txt): 02 73 -> 62.7 %.",
+      "_unconfirmed": "Layout from the BMW i3 SME (OVMS vehicle_bmwi3 ecu_sme_defines.h, generated from EDIABAS data). The reply is from this car but the meaning is not cross-checked against another tool, so units carry '?'.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DDB6"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_SOH_RESISTANCE",
+          "name": "Resistance health (unconfirmed)",
+          "group": "health",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "div": 10,
+            "max": 100,
+            "unit": "percent?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DD sweep: 07 D0 07 D0 00 00 01 01 00 -> 2000 kOhm after-run, 2000 kOhm in operation (both flagged plausible, bytes 6-7), internal 0 / not measured. 2000 looks like the measurement ceiling. The plausibility flag (byte 7) is not decoded: a 0 there means the value is not valid. 2026-11-15 (charging): identical reply.",
+      "_unconfirmed": "Layout from the BMW i3 SME (OVMS vehicle_bmwi3 ecu_sme_defines.h, generated from EDIABAS data). The reply is from this car but the meaning is not cross-checked against another tool, so units carry '?'.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DD6A"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_ISOLATION",
+          "name": "Isolation resistance (unconfirmed)",
+          "group": "health",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "unit": "kiloohms?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DF sweep: 00 00 29 62 00 01 30 D2 -> 10594 h with the contactors closed, 78034 h total. 78034 h = 8.9 years, i.e. a pack that started counting in late 2017, which fits a 2018 model-year car. 2026-11-15 12:27 (charging, captures/bmw_2026-11-15.txt): 00 00 29 68 00 01 31 78 -> 10600 h / 78200 h. The total rose by 166 h in the 166 h of wall-clock time since the first read, so it is a running hour counter: HVBAT_AGE_HOURS is confirmed (unit without '?'). The contactors-closed figure rose by 6 h in that week (55 km of driving and at least one charge): plausible, not checked to the hour. 2026-11-15 charge log: with the contactors closed for the 1.6 h of the charge this word ticked exactly once (~13:13) while the total ticked hourly beside it, so one count is between 0.8 and 1.7 h; and it rose 4 in the 48 h before (one logged charge plus driving) and 6 in the week. HVBAT_HV_ON_HOURS is treated as confirmed hours from here.",
+      "_unconfirmed": "Layout from the BMW i3 SME (OVMS vehicle_bmwi3 ecu_sme_defines.h). Both words are confirmed against time on this car; no second tool has shown them.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DF60"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_HV_ON_HOURS",
+          "name": "Time with HV on",
+          "group": "health",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "unit": "hours"
+          }
+        },
+        {
+          "id": "HVBAT_AGE_HOURS",
+          "name": "Battery age",
+          "group": "health",
+          "fmt": {
+            "bix": 32,
+            "len": 32,
+            "unit": "hours"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DD sweep: 00 00 3C 2B 00 00 00 00 -> 15403 contactor switchings without load, 0 under load. Same order as DF63 (14080 terminal cycles). 2026-11-15 (charging): 00 00 3C 4B 00 00 00 00 -> 15435, +32 in a week, still 0 under load.",
+      "_unconfirmed": "Layout from the BMW i3 SME (OVMS vehicle_bmwi3 ecu_sme_defines.h, generated from EDIABAS data). The reply is from this car but the meaning is not cross-checked against another tool, so units carry '?'.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DD63"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_CONTACTOR_CYCLES",
+          "name": "Contactor cycles (unconfirmed)",
+          "group": "health",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "unit": "count?"
+          }
+        },
+        {
+          "id": "HVBAT_CONTACTOR_CYCLES_LOAD",
+          "name": "Contactor cycles, loaded (unconfirmed)",
+          "group": "health",
+          "fmt": {
+            "bix": 32,
+            "len": 32,
+            "unit": "count?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "Charge-in counter in ampere-seconds, u32 LITTLE-endian (the i3's DD73 is big-endian; big-endian here gives an impossible 754,000 Ah). 2026-11-08: 34,021 Ah. 2026-11-15 12:27: 08 5C 4E 07 -> 34,048.9 Ah. Confirmed on the car by the charge of 2026-11-15 (captures/bmw_chg_2026-11-15.txt): read every ~10 minutes next to the pack current (DD69, every ~26 s), it rose by 34,487 A*s between 12:47:05 and 13:59:51 against 34,461 A*s of integrated current (0.08 % apart; each 10-minute step within 1.2 %). It counts regen as well as plug-in charge.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DD73"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_AH_CHARGED",
+          "name": "Lifetime charge in",
+          "group": "health",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "le": true,
+            "div": 3600,
+            "unit": "amp_hours"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 33,136 Ah. 2026-11-15 12:27: 2A 41 1E 07 -> 33,173.1 Ah. Did not move during the 2026-11-15 charge (as a discharge counter should not) and rose 37 Ah in the week before it.",
+      "_unconfirmed": "Same layout as DD73 (A*s, u32 little-endian), which is confirmed; this one has not been watched counting during a drive, so the unit carries '?'.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DD74"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_AH_DISCHARGED",
+          "name": "Lifetime charge out (unconfirmed)",
+          "group": "health",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "le": true,
+            "div": 3600,
+            "unit": "amp_hours?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DF sweep: DFA6 = 00 x 11. One byte per module slot; this pack has 5 modules (slots 6-11 are FF in the per-module SoH DFAA and SoC DFAD, 7F FF in the per-module temperatures DFA9). BimmerLink's 'Defective cells' page showed 11 modules, all OK, on 2026-11-15. 2026-11-15: the owner confirms 0 = module OK (the car's modules are healthy and read 0). Names and unit lost their marks; 0 is shown as 'OK'.",
+      "_unconfirmed": "Only the meaning of a NON-zero code is unknown: none has ever been seen.",
+      "hdr": "6F1",
+      "rax": "607",
+      "eax": "07",
+      "freq": 300,
+      "cmd": {
+        "22": "DFA6"
+      },
+      "signals": [
+        {
+          "id": "HVBAT_MODULE_1_DEFECT",
+          "name": "Module 1 status",
+          "group": "modules",
+          "fmt": {
+            "bix": 0,
+            "len": 8,
+            "unit": "code",
+            "map": {
+              "0": {
+                "value": "OK",
+                "description": "no defective cell reported"
+              }
+            }
+          }
+        },
+        {
+          "id": "HVBAT_MODULE_2_DEFECT",
+          "name": "Module 2 status",
+          "group": "modules",
+          "fmt": {
+            "bix": 8,
+            "len": 8,
+            "unit": "code",
+            "map": {
+              "0": {
+                "value": "OK",
+                "description": "no defective cell reported"
+              }
+            }
+          }
+        },
+        {
+          "id": "HVBAT_MODULE_3_DEFECT",
+          "name": "Module 3 status",
+          "group": "modules",
+          "fmt": {
+            "bix": 16,
+            "len": 8,
+            "unit": "code",
+            "map": {
+              "0": {
+                "value": "OK",
+                "description": "no defective cell reported"
+              }
+            }
+          }
+        },
+        {
+          "id": "HVBAT_MODULE_4_DEFECT",
+          "name": "Module 4 status",
+          "group": "modules",
+          "fmt": {
+            "bix": 24,
+            "len": 8,
+            "unit": "code",
+            "map": {
+              "0": {
+                "value": "OK",
+                "description": "no defective cell reported"
+              }
+            }
+          }
+        },
+        {
+          "id": "HVBAT_MODULE_5_DEFECT",
+          "name": "Module 5 status",
+          "group": "modules",
+          "fmt": {
+            "bix": 32,
+            "len": 8,
+            "unit": "code",
+            "map": {
+              "0": {
+                "value": "OK",
+                "description": "no defective cell reported"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 DME sweep (captures/bmw_dme_2026-11-08.txt): 88 bytes = an 8-byte 'last park' header (u32 seconds clock, u24 km, 12 V SoC x2) and four 20-byte records of the last top-ups of the 12 V battery from the HV pack (park clock, km, SoC at park, start clock, SoC at start, ?, temperature +128, duration s, SoC at end, ?, end reason). Header: km 77698 (= the odometer that day), C7 -> 99.5 %. Latest top-up: 84 -> 66.0 % before, 93 -> 73.5 % after, 90 -> 16 degC, ~1 h, 6.3 days after parking at 79 %. 2026-11-15 (charging, captures/bmw_2026-11-15.txt): header km 77753 (= the odometer in the SME's DFA0 that minute), B1 -> 88.5 %; the four records are byte-identical, i.e. no top-up since 2026-11-08, and 409E is unchanged (23). 2026-11-15: LVBAT_TOPUP_KM = the latest record's odometer stamp (bytes 12-14, 77624 km). The unit is plain km (same 3-byte field as the header's, which matched the odometer on both reads), so it follows the km/mi setting; the name stays marked because the record's meaning is not cross-checked. The records also carry clock stamps, but they count seconds on the car's own running clock and no DID is known that returns that clock's current value, so the app shows no date: it could only be estimated from when the car was last parked. 2026-12-08 (v03): field names per BMW's job STATUS_AEP_I12_ZYKLISCHES_NACHLADEN_INFO: header = system time, km and 12 V SoC at the last park; each record = park time/km/SoC, top-up start time, 12 V SoC and HV SoC at start, 12 V temperature, duration, 12 V SoC and HV SoC at end, end reason. Records 2-4 added. *_AGO = header park clock minus the record's start clock: days before the LAST PARK, which is 'days ago' only when the car was parked recently. *_WAIT = start clock minus park clock. Capture 2026-11-08: ago 14.6 / 116.2 / 118.8 / 131.9 days, wait 6.3 / 1.0 / 1.7 / 1.2 days, km 77624 / 76893 / 76871 / 76832.",
+      "_unconfirmed": "Structure taken from the BMW i3 EDME job ZYKLISCHES_NACHLADEN_INFO (OVMS vehicle_bmwi3 ecu_edm_defines.h), re-fitted to this car's DME (3-byte km, no forecast byte). Internally consistent: clocks ascend, km stamps match the odometer, record temperatures fit the season (16 degC late Oct, 24 and 37 degC in July), and 409E's two histograms each total 23 top-ups. NOT cross-checked against another tool; the two bytes the i3 calls HV SoC do not behave like one here and are not decoded.",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 300,
+      "cmd": {
+        "22": "409D"
+      },
+      "signals": [
+        {
+          "id": "LVBAT_SOC_PARK",
+          "name": "12 V charge at last park (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 56,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP_SOC_START",
+          "name": "12 V before last top-up (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 160,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP_SOC_END",
+          "name": "12 V after last top-up (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 200,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP_KM",
+          "name": "12 V last top-up at (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 96,
+            "len": 24,
+            "unit": "km"
+          }
+        },
+        {
+          "id": "LVBAT_PARK_KM",
+          "name": "12 V: odometer at last park (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 32,
+            "len": 24,
+            "unit": "km"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP_AGO",
+          "name": "12 V last top-up: before last park (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "sub": {
+              "bix": 128,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP_WAIT",
+          "name": "12 V last top-up: parked before it (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 128,
+            "len": 32,
+            "sub": {
+              "bix": 64,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP2_KM",
+          "name": "12 V top-up 2 at (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 256,
+            "len": 24,
+            "unit": "km"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP2_AGO",
+          "name": "12 V top-up 2: before last park (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "sub": {
+              "bix": 288,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP2_WAIT",
+          "name": "12 V top-up 2: parked before it (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 288,
+            "len": 32,
+            "sub": {
+              "bix": 224,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP2_SOC_START",
+          "name": "12 V top-up 2: 12 V before (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 320,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP2_SOC_END",
+          "name": "12 V top-up 2: 12 V after (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 360,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP3_KM",
+          "name": "12 V top-up 3 at (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 416,
+            "len": 24,
+            "unit": "km"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP3_AGO",
+          "name": "12 V top-up 3: before last park (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "sub": {
+              "bix": 448,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP3_WAIT",
+          "name": "12 V top-up 3: parked before it (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 448,
+            "len": 32,
+            "sub": {
+              "bix": 384,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP3_SOC_START",
+          "name": "12 V top-up 3: 12 V before (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 480,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP3_SOC_END",
+          "name": "12 V top-up 3: 12 V after (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 520,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP4_KM",
+          "name": "12 V top-up 4 at (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 576,
+            "len": 24,
+            "unit": "km"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP4_AGO",
+          "name": "12 V top-up 4: before last park (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 32,
+            "sub": {
+              "bix": 608,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP4_WAIT",
+          "name": "12 V top-up 4: parked before it (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 608,
+            "len": 32,
+            "sub": {
+              "bix": 544,
+              "len": 32
+            },
+            "div": 86400,
+            "unit": "days"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP4_SOC_START",
+          "name": "12 V top-up 4: 12 V before (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 640,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_TOPUP4_SOC_END",
+          "name": "12 V top-up 4: 12 V after (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 680,
+            "len": 8,
+            "div": 2,
+            "max": 100,
+            "unit": "percent?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 and 2026-11-15 DME sweeps (captures/bmw_dme_2026-11-08.txt, captures/bmw_2026-11-15.txt), 28 bytes. Bytes 0-1 = 150 -> 15.0 degC both days; bytes 2-3 = 85F8 / 860C -> 14.574 / 14.579 V while J1979 0142 read 14.560 V; bytes 4-5 = 09C0 / 09A7 -> -0.32 / -2.32 A.",
+      "_unconfirmed": "Job STATUS_MESSWERTE_IBS in BMW job documentation for the DME 8xx family (EDIABAS file dme8ff_r, rev. 55, as published by the EdiabasX project; see docs/bmw-330e-aux-battery-registration.md): temperature, voltage, current of the intelligent battery sensor, then 22 status bytes. The file gives value ranges, not scales; the scales here are fitted to those ranges (V: 6 + raw x 0.00025, max 22.3837; A: -200 + raw x 0.08, max 5042.8; degC: raw / 10). The voltage agrees with 0142, but only with the car on, when every 12 V reading sits at the DC/DC output; which battery the sensor sits on is not checked. The current's sign (+ = charging?) and the temperature are not checked.",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 60,
+      "cmd": {
+        "22": "402B"
+      },
+      "signals": [
+        {
+          "id": "LVBAT_VOLTAGE",
+          "name": "12 V voltage at the battery sensor (which battery unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "mul": 0.00025,
+            "add": 6,
+            "unit": "volts?"
+          }
+        },
+        {
+          "id": "LVBAT_CURRENT",
+          "name": "12 V current at the battery sensor (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 32,
+            "len": 16,
+            "mul": 0.08,
+            "add": -200,
+            "unit": "amps?"
+          }
+        },
+        {
+          "id": "LVBAT_TEMP",
+          "name": "12 V temperature at the battery sensor (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "sign": true,
+            "div": 10,
+            "unit": "celsius?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 0 Ah in, 1 Ah out, registration stamp 1E59 -> 77,690 km. 2026-11-15: 8 Ah in, 13 Ah out, same stamp. The counters were near zero on 11-08 because the boot battery had just been registered.",
+      "_unconfirmed": "Job STATUS_SYSTEMCHECK_AEP_INFO_1 in BMW job documentation for the DME 8xx family (EDIABAS file dme8ff_r, rev. 55, as published by the EdiabasX project; see docs/bmw-330e-aux-battery-registration.md): 2-byte words; word 0 = total charge Ah, word 1 = total discharge Ah, word 12 = odometer / 10 now, word 18 = odometer / 10 at the last battery registration, word 19 = at the one before. Word 12 matched the odometer on both days. Not cross-checked against another tool.",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 300,
+      "cmd": {
+        "22": "4022"
+      },
+      "signals": [
+        {
+          "id": "LVBAT_REGISTERED_KM",
+          "name": "12 V battery (boot) registered at (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 288,
+            "len": 16,
+            "mul": 10,
+            "nullmin": 0,
+            "unit": "km"
+          }
+        },
+        {
+          "id": "LVBAT_AH_IN",
+          "name": "12 V charge in since registration (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "unit": "amp_hours?"
+          }
+        },
+        {
+          "id": "LVBAT_AH_OUT",
+          "name": "12 V charge out since registration (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "unit": "amp_hours?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08 and 2026-11-15 DME sweeps: 22 bytes, exactly the length of the job file's table. Overall SoH (byte 19) and its quality (byte 20) read FF = -1 on both days: not yet worked out after the boot battery's registration at 77,690 km. Partial indices 11-15: discharge-while-parked 0.09 %, discharge-in-stop 0.99 %, the rest 0.",
+      "_unconfirmed": "Job BZEDIAG_SOH ('ageing state of the battery') in BMW's job documentation for the DME 8xx family (docs/bmw-330e-aux-battery-registration.md). It follows the registration of the boot battery, so it is taken to describe that one. Never seen with a real value; -1 is dropped (nullmin).",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 300,
+      "cmd": {
+        "22": "40B5"
+      },
+      "signals": [
+        {
+          "id": "LVBAT_SOH",
+          "name": "12 V battery health (boot; unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 152,
+            "len": 8,
+            "sign": true,
+            "nullmin": -1,
+            "unit": "percent?"
+          }
+        },
+        {
+          "id": "LVBAT_SOH_QUALITY",
+          "name": "12 V battery health: quality (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 160,
+            "len": 8,
+            "sign": true,
+            "nullmin": -1,
+            "unit": "percent?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-08: 05 96 00 8F 01 71 00 04 00 00 00 -> 14.30 V actual, 14.3 V target, 1476 mA, type 04. 2026-11-15: same voltages, 272 mA.",
+      "_unconfirmed": "Job _STATUS_BCU in BMW job documentation for the DME 8xx family (EDIABAS file dme8ff_r, rev. 55, as published by the EdiabasX project; see docs/bmw-330e-aux-battery-registration.md): the charge unit (BCU, 150 W) of the under-bonnet 'Zustart' battery: actual voltage, target voltage, actual current, fault state, type. Scales fitted to the file's ranges (V / 100, V / 10, raw x 4 mA). Byte 7 = 04 = 'BCU with 150 W fitted' in the file's table. Not cross-checked; a multimeter on the under-bonnet battery would settle the voltage.",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 60,
+      "cmd": {
+        "22": "409C"
+      },
+      "signals": [
+        {
+          "id": "AUXBAT_CHARGER_VOLTAGE",
+          "name": "Front 12 V battery: charger voltage (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "div": 100,
+            "unit": "volts?"
+          }
+        },
+        {
+          "id": "AUXBAT_CHARGER_TARGET",
+          "name": "Front 12 V battery: charger target (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "div": 10,
+            "unit": "volts?"
+          }
+        },
+        {
+          "id": "AUXBAT_CHARGER_CURRENT",
+          "name": "Front 12 V battery: charger current (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 32,
+            "len": 16,
+            "mul": 4,
+            "div": 1000,
+            "unit": "amps?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-12-08, car in Ready: 39 73 -> 14.707 V, while 409C read 14.70 V actual / 14.7 V target in the same session.",
+      "_unconfirmed": "UBATT_ZSEBATTERIE in BMW job documentation for the DME 8xx family (see docs/bmw-330e-aux-battery-registration.md): voltage at the under-bonnet battery from its own sensor, u16 x 0.001 V. Agrees with the charger's voltage (409C); not checked with a multimeter.",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 60,
+      "cmd": {
+        "22": "5736"
+      },
+      "signals": [
+        {
+          "id": "AUXBAT_VOLTAGE",
+          "name": "Front 12 V battery: voltage (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "mul": 0.001,
+            "unit": "volts?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-12-08, car in Ready: 27 0C -> -0.08 A.",
+      "_unconfirmed": "IBATT_ZSEBATTERIE in BMW job documentation for the DME 8xx family (see docs/bmw-330e-aux-battery-registration.md): current of the under-bonnet battery from its own sensor, u16 x 0.02 - 200 A. One read near zero; sign and scale not checked against a load or a charge.",
+      "hdr": "6F1",
+      "rax": "612",
+      "eax": "12",
+      "freq": 60,
+      "cmd": {
+        "22": "5732"
+      },
+      "signals": [
+        {
+          "id": "AUXBAT_CURRENT",
+          "name": "Front 12 V battery: current (unconfirmed)",
+          "group": "12v",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "mul": 0.02,
+            "add": -200,
+            "unit": "amps?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-15 12:28 (plugged in, charging, minutes after a drive; captures/bmw_2026-11-15.txt): 0D 56 0D D9 -> 53.3 / 55.4 degC. The EME answers on 63A with the car asleep enough that J1979 is silent. Believable for a just-driven motor, and the two sensors are 2.0 degC apart exactly as in the BimmerLink reading of 2026-11-08 (39.7 / 41.7). Still no same-moment reading from a second tool.",
+      "_unconfirmed": "DID and layout are the BMW i3 EME's (EDIABAS job data as published in the OVMS vehicle_bmwi3 component: DEA6 = STAT_TEMP1/2_E_MOTOR, s16 x 0.0156 degC). The ECU address 3A is the 330e's EME per BimmerLink and the 2026-11-08 census (the i3's EME is 1A). Units carry '?' until a read on the car matches BimmerLink (2026-11-08, parked warm: 39.7 / 41.7 degC).",
+      "hdr": "6F1",
+      "rax": "63A",
+      "eax": "3A",
+      "cmd": {
+        "22": "DEA6"
+      },
+      "signals": [
+        {
+          "id": "MOTOR_TEMP_1",
+          "name": "Motor temperature 1 (unconfirmed)",
+          "group": "motor",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "max": 200,
+            "min": -40,
+            "div": 64,
+            "sign": true,
+            "unit": "celsius?"
+          }
+        },
+        {
+          "id": "MOTOR_TEMP_2",
+          "name": "Motor temperature 2 (unconfirmed)",
+          "group": "motor",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "max": 200,
+            "min": -40,
+            "div": 64,
+            "sign": true,
+            "unit": "celsius?"
+          }
+        }
+      ]
+    },
+    {
+      "_onVehicle": "2026-11-15 12:28 (plugged in, charging; captures/bmw_2026-11-15.txt): 00 00 00 00 00 00 0D, 7 bytes as on the i3. Torque 0 / 0 Nm, mode byte 13. The speed field is raw 0, which the i3 formula turns into -5000 rpm: either the EME reports 0 = no reading while the inverter is off, or this car has no -5000 offset. nullmin -5000 drops that value instead of showing it. To settle it: read once in Ready at a standstill. Raw 27 10 (10000) means the i3 offset is right; raw 00 00 means there is no offset.",
+      "_unconfirmed": "Speed and torque NOT yet read with the motor turning. i3 EME layout (OVMS vehicle_bmwi3, DEA7 = STAT_ELEKTRISCHE_MASCHINE): speed u16 x 0.5 - 5000 rpm, actual torque s16 x 0.5 Nm, target torque s16 x 0.5 Nm, then an operating-mode byte. min/max are the expected working range (used as the gauge range), not a validity limit.",
+      "hdr": "6F1",
+      "rax": "63A",
+      "eax": "3A",
+      "cmd": {
+        "22": "DEA7"
+      },
+      "signals": [
+        {
+          "id": "MOTOR_RPM",
+          "name": "Motor speed (unconfirmed)",
+          "group": "motor",
+          "fmt": {
+            "bix": 0,
+            "len": 16,
+            "max": 7000,
+            "min": 0,
+            "nullmin": -5000,
+            "div": 2,
+            "add": -5000,
+            "unit": "rpm?"
+          }
+        },
+        {
+          "id": "MOTOR_TORQUE",
+          "name": "Motor torque, actual (unconfirmed)",
+          "group": "motor",
+          "fmt": {
+            "bix": 16,
+            "len": 16,
+            "max": 250,
+            "min": -250,
+            "div": 2,
+            "sign": true,
+            "unit": "Nm?"
+          }
+        },
+        {
+          "id": "MOTOR_TORQUE_TARGET",
+          "name": "Motor torque, target (unconfirmed)",
+          "group": "motor",
+          "fmt": {
+            "bix": 32,
+            "len": 16,
+            "max": 250,
+            "min": -250,
+            "div": 2,
+            "sign": true,
+            "unit": "Nm?"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -92,7 +92,7 @@ void main() {
     expect(await readWith('64'), [100.0]);
   });
 
-  test('not-live 4127 and 4124 stay in Celsius under any display setting', () {
+  test('not-live 4127 and 4124 follow the display unit, still marked', () {
     const us = DisplayUnits(
         temperature: TemperatureUnit.fahrenheit, distance: DistanceUnit.miles);
     for (final id in [
@@ -102,8 +102,10 @@ void main() {
     ]) {
       final unit = set.signalsById[id]!.fmt.unit!;
       expect(unit, 'celsius?', reason: id);
-      expect(us.convert(unit, 32.75), 32.75, reason: id);
-      expect(us.symbolFor(unit), '°C?', reason: id);
+      // Converted like any temperature (32.75 °C = 90.95 °F), with the `?`
+      // kept: the unit is still unidentified.
+      expect(us.convert(unit, 32.75), closeTo(90.95, 1e-9), reason: id);
+      expect(us.symbolFor(unit), '°F?', reason: id);
     }
     // A live, identified temperature does follow the setting.
     final live = set.signalsById['HVBAT_TEMP_3']!.fmt.unit!;

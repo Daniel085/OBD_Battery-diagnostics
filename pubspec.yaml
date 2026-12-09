@@ -1,7 +1,7 @@
 name: obd_battery_diagnostics
 description: Cross-platform OBD-II BMS / high-voltage battery diagnostics and health reporting.
 publish_to: none
-version: 0.1.0+6
+version: 0.1.0+7
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -41,6 +41,7 @@ flutter:
   assets:
     - signalsets/BMW-330e-2018/v01.json
     - signalsets/BMW-330e-2018/v02.json
+    - signalsets/BMW-330e-2018/v03.json
     - signalsets/Cadillac-Lyriq-2025/v01.json
     - signalsets/Cadillac-Lyriq-2025/v02.json
     - signalsets/Cadillac-Lyriq-2025/v03.json

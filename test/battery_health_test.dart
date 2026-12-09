@@ -133,6 +133,13 @@ void main() {
       // Same verdict and the same Celsius metric either way.
       expect(f.overallSeverity, c.overallSeverity);
       expect(f.metrics['temp_spread_celsius'], 15);
+      // The metric row follows the display unit; the stored value does not.
+      const fahrenheit = DisplayUnits(temperature: TemperatureUnit.fahrenheit);
+      expect(c.metricLabel('temp_spread_celsius'), 'temp_spread_celsius');
+      expect(c.metricText('temp_spread_celsius'), '15.000');
+      expect(f.metricLabel('temp_spread_celsius', units: fahrenheit),
+          'temp_spread_fahrenheit');
+      expect(f.metricText('temp_spread_celsius', units: fahrenheit), '27.000');
     });
 
     test('ageing and lifetime signals are reported, marked, not graded', () {

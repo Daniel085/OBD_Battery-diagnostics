@@ -9,6 +9,7 @@ import '../engine/soh_history.dart';
 import 'battery_visuals.dart';
 import 'capacity_screen.dart';
 import 'capture_note.dart';
+import 'connection_banner.dart';
 import 'captures_screen.dart';
 import 'drive_screen.dart';
 import 'report_screen.dart';
@@ -131,9 +132,18 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: c.latest.isEmpty
-          ? _WaitingState(failures: c.lastFailures)
-          : _DashboardBody(controller: c),
+      body: Column(
+        children: [
+          const ConnectionBanner(),
+          Expanded(
+            child: c.latest.isEmpty
+                ? _WaitingState(
+                    failures: c.lastFailures,
+                    stopped: c.phase == ConnectionPhase.error)
+                : _DashboardBody(controller: c),
+          ),
+        ],
+      ),
       floatingActionButton: const CaptureNoteButton(),
     );
   }
@@ -158,7 +168,7 @@ class _DashboardBody extends StatelessWidget {
     // ---- Pack: charge ring + current / power / voltage --------------------
     final soc = r('HVBAT_SOC') ?? r('HVBAT_SOC_STD');
     final current = r('HVBAT_CURRENT');
-    final volts = r('HVBAT_VOLTAGE') ?? r('HVBAT_NOMINAL_VOLTAGE');
+    final volts = controller.packVolts;
     if (soc != null || current != null) {
       consumed.addAll([
         'HVBAT_SOC',
@@ -175,8 +185,8 @@ class _DashboardBody extends StatelessWidget {
         windowMax: r('HVBAT_SOC_WINDOW_MAX')?.value,
         cellSoc: r('HVBAT_CELL_SOC_AVG')?.value,
         current: current?.value,
-        volts: volts?.value,
-        voltsNominal: r('HVBAT_VOLTAGE') == null && volts != null,
+        volts: volts?.volts,
+        voltsNominal: volts?.nominal ?? false,
       ));
     }
 
@@ -617,8 +627,9 @@ class _HealthCard extends StatelessWidget {
       ));
     }
     if (bmsIndex != null) {
-      // Lyriq 451D: a CANDIDATE SOH. 0 means "not available" (sparse mode or
-      // not yet settled after wake), never "0 % healthy".
+      // A BMS health figure the vehicle reports but nobody has shown to be
+      // SOH. 0 means "not available" (sparse mode or not yet settled after
+      // wake), never "0 % healthy".
       final v = bmsIndex!.value;
       tiles.add(v <= 0 || v > 100
           ? const _HealthTile(
@@ -628,7 +639,7 @@ class _HealthCard extends StatelessWidget {
           : _HealthTile(
               label: 'BMS health index',
               value: '${v.toStringAsFixed(0)} %',
-              sub: '451D · unverified as SOH'));
+              sub: 'reported by the BMS · unverified as SOH'));
     }
 
     final styles = {
@@ -855,9 +866,22 @@ class _ComputedRow extends StatelessWidget {
 
 class _WaitingState extends StatelessWidget {
   final List<CommandFailure> failures;
-  const _WaitingState({required this.failures});
+
+  /// The connection failed: nothing more will arrive, so no spinner (the
+  /// banner above says what happened).
+  final bool stopped;
+  const _WaitingState({required this.failures, this.stopped = false});
   @override
   Widget build(BuildContext context) {
+    if (stopped) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('No readings were received before the connection '
+              'stopped.', textAlign: TextAlign.center),
+        ),
+      );
+    }
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

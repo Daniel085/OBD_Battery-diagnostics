@@ -47,6 +47,24 @@ void main() {
     });
   });
 
+  group('SignalFormat sub field', () {
+    test('the second field is subtracted before scaling', () {
+      // Two u32 stamps on one counter, 86,400 s apart -> 1 day.
+      final f = SignalFormat.fromJson({
+        'bix': 32,
+        'len': 32,
+        'sub': {'bix': 0, 'len': 32},
+        'div': 86400,
+      });
+      expect(f.decode([0, 0, 0x10, 0, 0, 1, 0x61, 0x80]), 1.0);
+    });
+
+    test('no sub field leaves the value alone', () {
+      expect(SignalFormat.fromJson({'len': 8}).sub, isNull);
+      expect(const SignalFormat(len: 8).decode([7]), 7.0);
+    });
+  });
+
   group('SignalFormat little-endian fields', () {
     test('whole bytes are read last-first', () {
       // BMW 330e SME DD73 on 2026-11-15: 08 5C 4E 07 = 0x074E5C08 A*s.

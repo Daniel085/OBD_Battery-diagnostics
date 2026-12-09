@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart' show XFile;
 
 import '../app/app_controller.dart';
 import '../engine/capacity_test.dart';
+import 'connection_banner.dart';
 import 'share_sheet.dart';
 
 /// The charge-session capacity test: coulomb-count a charge between two
@@ -79,7 +80,14 @@ class _CapacityScreenState extends State<CapacityScreen> {
     final test = c.capacityTest;
     return Scaffold(
       appBar: AppBar(title: const Text('Capacity test')),
-      body: test == null ? _intro(c) : _session(c, test),
+      // The test is built for an intermittent connection, but the live
+      // current line must not look live after the link has dropped.
+      body: Column(
+        children: [
+          const ConnectionBanner(),
+          Expanded(child: test == null ? _intro(c) : _session(c, test)),
+        ],
+      ),
     );
   }
 

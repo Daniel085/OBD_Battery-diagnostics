@@ -353,6 +353,25 @@ class AppController extends ChangeNotifier {
         : CapacityTestConfig(ratedKwh: kwh, nominalPackVoltage: volts);
   }
 
+  /// The pack voltage to turn current into power: the live reading when the
+  /// vehicle has one (`HVBAT_VOLTAGE`), else its nominal voltage (a
+  /// `HVBAT_NOMINAL_VOLTAGE` signal or the signal set's `pack` block).
+  /// `nominal` says which, for labels. Null when neither is known.
+  ({double volts, bool nominal})? get packVolts {
+    final live = latest['HVBAT_VOLTAGE']?.value;
+    if (live != null) return (volts: live, nominal: false);
+    final nominal =
+        latest['HVBAT_NOMINAL_VOLTAGE']?.value ?? _signalSet?.nominalVoltage;
+    return nominal == null ? null : (volts: nominal, nominal: true);
+  }
+
+  /// True when the transport reports its link gone (a BLE adapter dropped).
+  /// Every read after that fails, so polling must stop rather than retry.
+  bool get _linkLost {
+    final source = _source;
+    return source != null && !source.isConnected;
+  }
+
   /// False for a vehicle whose signal set lacks the pack data the capacity
   /// test grades against (it would otherwise grade against another car's).
   bool get capacityTestAvailable =>
@@ -410,9 +429,6 @@ class AppController extends ChangeNotifier {
   /// round trip anyway; this only stops the simulated source from spinning
   /// the loop at absurd rates.
   static const _drivePollFloor = Duration(milliseconds: 50);
-
-  /// Nominal fallback if no pack-voltage signal has been read yet.
-  static const _fallbackPackVolts = 352.1;
 
   /// Signals with this id prefix (motor temperature, speed, torque) are read
   /// alongside pack current in drive mode, at a much lower rate.
@@ -554,8 +570,7 @@ class AppController extends ChangeNotifier {
     // drive profile prioritises current, so temp/volts may be stale but are
     // still useful. tempC uses the confirmed-live pack temp (40E5), not 4127
     // or 434F (meaning unknown, see docs/lyriq-re-log.md 2026-11-28).
-    final volts = latest['HVBAT_NOMINAL_VOLTAGE']?.value ??
-        latest['HVBAT_VOLTAGE']?.value;
+    final volts = packVolts?.volts;
     final temp = latest['HVBAT_TEMP_3']?.value ??
         latest['HVBAT_TEMP_MAIN']?.value ??
         latest['HVBAT_CELLTEMP_MAX']?.value;
@@ -604,18 +619,26 @@ class AppController extends ChangeNotifier {
           if (r.signal.id == 'HVBAT_CURRENT') current = r;
         }
         if (current != null) {
-          final volts = latest['HVBAT_NOMINAL_VOLTAGE']?.value ??
-              latest['HVBAT_VOLTAGE']?.value ??
-              _fallbackPackVolts;
-          final kw = current.value * volts / 1000;
-          driveSession?.addSample(current.timestamp, kw);
-          _recordDriveTick(current, kw);
+          // No voltage yet (a live-only vehicle before its first full
+          // poll): no power figure, rather than another vehicle's volts.
+          final volts = packVolts?.volts;
+          if (volts != null) {
+            final kw = current.value * volts / 1000;
+            driveSession?.addSample(current.timestamp, kw);
+            _recordDriveTick(current, kw);
+          }
           // Drive-mode samples also serve an active capacity test.
           _feedCapacityTest({'HVBAT_CURRENT': current});
         }
         await _readDriveExtras(client);
         notifyListeners();
-      } on CommandFailure {
+      } on CommandFailure catch (f) {
+        if (_linkLost) {
+          _driveMode = false;
+          client.fastTiming = false;
+          _linkDropped(details: '$f');
+          return;
+        }
         // Transient (bus busy, adapter hiccup): back off briefly, keep going.
         await Future<void>.delayed(const Duration(milliseconds: 200));
       } catch (e) {
@@ -837,6 +860,7 @@ class AppController extends ChangeNotifier {
       _fail('Select a vehicle first.');
       return;
     }
+    _reconnect = () => connectAndStart(device, bleConfig: bleConfig);
     stopScan();
     _beginConnection(demo: false);
     ElmBleSource? source;
@@ -883,6 +907,7 @@ class AppController extends ChangeNotifier {
   Future<void> connectWithSource(DataSource source, VehicleEntry vehicle,
       {bool demo = false}) async {
     selectedVehicle = vehicle;
+    _reconnect = () => connectWithSource(source, vehicle, demo: demo);
     _beginConnection(demo: demo);
     try {
       _setPhase(ConnectionPhase.connecting);
@@ -922,6 +947,13 @@ class AppController extends ChangeNotifier {
       // Disconnected (or reconnected) while this poll was in flight: its
       // results belong to a connection that is gone.
       if (!identical(_client, client)) return;
+      // The link dropped: every read failed and so would every later poll
+      // (the 2026-11-27 recording filled with "not connected" lines).
+      if (_linkLost) {
+        _linkDropped(
+            details: lastFailures.isEmpty ? null : '${lastFailures.last}');
+        return;
+      }
       latest.addAll(readings);
       if (readings.isNotEmpty) {
         await sessionLog.add(LogSample.fromReadings(readings));
@@ -941,7 +973,42 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Connects again the way the last connection was made (same adapter,
+  /// same vehicle), after the link dropped or a read failed. Null before
+  /// any connection and after [disconnect].
+  Future<void> Function()? _reconnect;
+
+  /// The connection failed or dropped and can be retried in place, without
+  /// going back to the adapter list.
+  bool get canReconnect =>
+      _reconnect != null && phase == ConnectionPhase.error;
+
+  Future<void> reconnect() async {
+    final again = _reconnect;
+    if (again == null) return;
+    _driveMode = false;
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    try {
+      await _source?.disconnect();
+    } catch (_) {
+      // The old link is already gone; nothing to close.
+    }
+    await again();
+  }
+
+  /// When the newest value on screen was read; null with nothing read. After
+  /// a dropped link the screens say how old the values they still show are.
+  DateTime? get lastReadAt {
+    DateTime? newest;
+    for (final r in latest.values) {
+      if (newest == null || r.timestamp.isAfter(newest)) newest = r.timestamp;
+    }
+    return newest;
+  }
+
   Future<void> disconnect() async {
+    _reconnect = null;
     _driveMode = false;
     _pollTimer?.cancel();
     _pollTimer = null;
@@ -985,6 +1052,18 @@ class AppController extends ChangeNotifier {
       errorDetails = null;
     }
     notifyListeners();
+  }
+
+  /// The adapter's link is gone: stop polling and say so. Reconnecting
+  /// starts polling again.
+  void _linkDropped({String? details}) {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _fail(
+      'Lost the connection to the adapter — check it is still plugged in '
+      'and reconnect.',
+      details: details,
+    );
   }
 
   void _fail(String msg, {String? details}) {
