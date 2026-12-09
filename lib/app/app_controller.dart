@@ -1040,6 +1040,7 @@ class AppController extends ChangeNotifier {
       extraMetrics: extra,
       units: units,
       ratedAh: _signalSet?.ratedAh,
+      signalIds: _signalSet?.signalsById.keys.toSet(),
     );
   }
 

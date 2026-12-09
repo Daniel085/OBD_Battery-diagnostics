@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:obd_battery_diagnostics/engine/battery_health.dart';
 import 'package:obd_battery_diagnostics/engine/diagnostics_client.dart';
@@ -28,7 +29,7 @@ void main() {
         'HVBAT_CELLTEMP_MAX': _r('HVBAT_CELLTEMP_MAX', 'tmax', 25, 'celsius', 'temperature'),
       };
       final report = analyzer.analyze(vehicle: 'BMW-330e-2018', readings: readings, now: at);
-      expect(report.overallSeverity, Severity.ok);
+      expect(report.overall, OverallResult.ok);
       expect(report.metrics['cell_imbalance_volts'], closeTo(0.008, 1e-9));
       expect(report.metrics['temp_spread_celsius'], closeTo(3.0, 1e-9));
     });
@@ -39,14 +40,14 @@ void main() {
         readings: {'HVBAT_SOH': _r('HVBAT_SOH', 'SOH', 78, 'percent')},
         now: at,
       );
-      expect(warn.overallSeverity, Severity.warning);
+      expect(warn.overall, OverallResult.warning);
 
       final crit = analyzer.analyze(
         vehicle: 'v',
         readings: {'HVBAT_SOH': _r('HVBAT_SOH', 'SOH', 65, 'percent')},
         now: at,
       );
-      expect(crit.overallSeverity, Severity.critical);
+      expect(crit.overall, OverallResult.critical);
       expect(crit.warnings.any((w) => w.code == 'SOH_CRITICAL'), isTrue);
     });
 
@@ -59,7 +60,7 @@ void main() {
         },
         now: at,
       );
-      expect(report.overallSeverity, Severity.critical);
+      expect(report.overall, OverallResult.critical);
       expect(report.metrics['cell_imbalance_volts'], closeTo(0.06, 1e-9));
     });
 
@@ -77,9 +78,16 @@ void main() {
       test('under load, either direction: reported, not graded', () {
         for (final amps in [12.5, -12.5, 2.0]) {
           final r = run(amps);
-          expect(r.overallSeverity, Severity.info, reason: '$amps A');
-          final w = r.warnings.single;
-          expect(w.code, 'CELL_IMBALANCE_UNDER_LOAD');
+          // The only gradable value was read under load, so no check ran:
+          // not assessed, with the note about the spread.
+          expect(r.overall, OverallResult.notAssessed, reason: '$amps A');
+          expect(r.warnings.map((w) => w.code),
+              ['CELL_IMBALANCE_UNDER_LOAD', 'NOT_ASSESSED']);
+          final w = r.warnings.first;
+          final check =
+              r.checks.singleWhere((c) => c.id == 'cell_voltage_spread');
+          expect(check.reason, NotAssessedReason.conditionsNotMet);
+          expect(check.detail, contains('79.0 mV'));
           expect(w.message, contains('79.0 mV'));
           expect(w.message, contains('${amps.abs().toStringAsFixed(1)} A'));
           // The measurement itself is still in the report.
@@ -91,14 +99,14 @@ void main() {
       test('near rest: the same spread is critical', () {
         for (final amps in [0.0, 1.5, -1.9]) {
           final r = run(amps);
-          expect(r.overallSeverity, Severity.critical, reason: '$amps A');
+          expect(r.overall, OverallResult.critical, reason: '$amps A');
           expect(r.warnings.single.code, 'CELL_IMBALANCE_HIGH');
         }
       });
 
       test('no current signal: load unknown, graded as read', () {
         final r = run(null);
-        expect(r.overallSeverity, Severity.critical);
+        expect(r.overall, OverallResult.critical);
         expect(r.metrics.containsKey('pack_current_amps'), isFalse);
       });
 
@@ -108,7 +116,19 @@ void main() {
           'HVBAT_CELL_V_MAX': _r('HVBAT_CELL_V_MAX', 'max', 3.656, 'volts'),
           'HVBAT_CURRENT': _r('HVBAT_CURRENT', 'I', -11.0, 'amps'),
         });
-        expect(r.overallSeverity, Severity.ok);
+        // Nothing to note, and nothing graded either: not OK.
+        expect(r.overall, OverallResult.notAssessed);
+        expect(r.warnings.single.code, 'NOT_ASSESSED');
+      });
+
+      test('with another check passing, the note makes it "See notes"', () {
+        final r = analyzer.analyze(vehicle: 'v', now: at, readings: {
+          ...pack(12.5),
+          'HVBAT_SOH': _r('HVBAT_SOH', 'SOH', 94, 'percent'),
+        });
+        expect(r.overall, OverallResult.info);
+        expect(r.overallLabel, 'See notes');
+        expect(r.warnings.single.code, 'CELL_IMBALANCE_UNDER_LOAD');
       });
     });
 
@@ -131,7 +151,7 @@ void main() {
       // A 15 °C spread is 27 °F: scaled, no +32 offset.
       expect(msg(f), contains('27.0 °F'));
       // Same verdict and the same Celsius metric either way.
-      expect(f.overallSeverity, c.overallSeverity);
+      expect(f.overall, c.overall);
       expect(f.metrics['temp_spread_celsius'], 15);
       // The metric row follows the display unit; the stored value does not.
       const fahrenheit = DisplayUnits(temperature: TemperatureUnit.fahrenheit);
@@ -167,7 +187,7 @@ void main() {
           'resistance_soh_percent (unconfirmed)');
       expect(report.metricLabel('hv_on_hours'), 'hv_on_hours');
       // A 62.8 % resistance figure does not change the verdict.
-      expect(report.overallSeverity, Severity.ok);
+      expect(report.overall, OverallResult.ok);
       final json = jsonDecode(report.toJsonString()) as Map<String, dynamic>;
       expect(json['unconfirmedMetrics'],
           ['resistance_soh_percent', 'isolation_resistance_kohm']);
@@ -246,7 +266,7 @@ void main() {
           readings: modules([0, 0, 7, 0, 0], 'code?'),
           now: at);
       expect(unsure.metrics['modules_reporting_defect'], 1);
-      expect(unsure.overallSeverity, Severity.info);
+      expect(unsure.overall, OverallResult.info);
       expect(unsure.warnings.single.code, 'MODULE_DEFECT');
       expect(unsure.warnings.single.message, contains('module 3'));
       expect(unsure.warnings.single.message, contains('code 7'));
@@ -257,7 +277,7 @@ void main() {
           vehicle: 'X', readings: modules([1, 0, 0, 0, 2], 'code'), now: at);
       expect(sure.metrics['modules_reporting_defect'], 2);
       expect(sure.unconfirmedMetrics, isEmpty);
-      expect(sure.overallSeverity, Severity.warning);
+      expect(sure.overall, OverallResult.warning);
       expect(sure.warnings, hasLength(2));
     });
 
@@ -276,6 +296,232 @@ void main() {
       final csv = report.toReadingsCsv();
       expect(csv.split('\n').first, 'signal_id,name,value,unit,group');
       expect(csv, contains('HVBAT_SOC'));
+    });
+  });
+
+  group('what was and was not assessed', () {
+    // Every signal of a bundled signal set as a reading with [value], except
+    // where [values] gives one. Units (and so the `?` marks) are the set's.
+    SignalSet bundled(String path) =>
+        SignalSet.parse(File(path).readAsStringSync());
+    Map<String, Reading> readAll(SignalSet set,
+            {double value = 0, Map<String, double> values = const {}}) =>
+        {
+          for (final s in set.signalsById.values)
+            s.id: Reading(s, values[s.id] ?? value, at),
+        };
+    HealthReport run(SignalSet set, Map<String, Reading> readings) =>
+        analyzer.analyze(
+            vehicle: set.vehicle,
+            readings: readings,
+            now: at,
+            signalIds: set.signalsById.keys.toSet());
+    HealthCheck check(HealthReport r, String id) =>
+        r.checks.singleWhere((c) => c.id == id);
+    const ids = [
+      'reported_soh',
+      'cell_voltage_spread',
+      'temperature_spread',
+      'module_defects',
+    ];
+
+    test('no readings: not assessed, every check listed as not read', () {
+      final r = analyzer.analyze(vehicle: 'v', readings: {}, now: at);
+      expect(r.overall, OverallResult.notAssessed);
+      expect(r.hasReadings, isFalse);
+      expect(r.asOf, isNull);
+      expect(r.asOfText, 'no readings yet');
+      expect(r.overallSummary, 'No readings yet, so nothing was assessed.');
+      expect(r.checks.map((c) => c.id), ids);
+      expect(r.checks.map((c) => c.reason),
+          everyElement(NotAssessedReason.notRead));
+    });
+
+    test('Lyriq v03 has nothing gradable: not assessed, not OK', () {
+      final set = bundled('signalsets/Cadillac-Lyriq-2025/v03.json');
+      final r = run(set, readAll(set, value: 25));
+      expect(r.overall, OverallResult.notAssessed);
+      expect(r.overallLabel, 'Not assessed');
+      expect(r.checks.map((c) => c.id), ids);
+      expect(r.checks.map((c) => c.reason),
+          everyElement(NotAssessedReason.noSignal));
+      expect(r.warnings.single.code, 'NOT_ASSESSED');
+      expect(r.warnings.any((w) => w.severity == Severity.ok), isFalse);
+      expect(r.toJsonString(), isNot(contains('"ok"')));
+    });
+
+    test('Ford hybrid: guessed SOH and temperatures are shown, not graded',
+        () {
+      final set = bundled('signalsets/Ford-F-150-Hybrid-2021/v01.json');
+      // Far beyond every limit: SOH 12 %, a 60 degree temperature spread.
+      final r = run(
+          set,
+          readAll(set, values: {
+            'HVBAT_SOH': 12,
+            'HVBAT_CELLTEMP_MIN': 5,
+            'HVBAT_CELLTEMP_MAX': 65,
+          }));
+      expect(r.overall, OverallResult.notAssessed);
+      expect(
+          r.warnings.where((w) => w.severity.index >= Severity.warning.index),
+          isEmpty);
+      final soh = check(r, 'reported_soh');
+      expect(soh.status, CheckStatus.notAssessed);
+      expect(soh.reason, NotAssessedReason.unconfirmed);
+      expect(soh.statusLabel, 'Not assessed (unconfirmed reading)');
+      expect(soh.detail, contains('12.0 %'));
+      expect(check(r, 'temperature_spread').reason,
+          NotAssessedReason.unconfirmed);
+      expect(check(r, 'cell_voltage_spread').reason,
+          NotAssessedReason.noSignal);
+      expect(check(r, 'module_defects').reason, NotAssessedReason.noSignal);
+      // The values are still in the report, marked.
+      expect(r.metrics['soh_percent'], 12);
+      expect(r.metrics['temp_spread_celsius'], 60);
+      expect(r.unconfirmedMetrics,
+          containsAll(['soh_percent', 'temp_spread_celsius']));
+      expect(r.metricLabel('soh_percent'), 'soh_percent (unconfirmed)');
+    });
+
+    test('an unconfirmed cell voltage pair is not graded either', () {
+      final r = analyzer.analyze(vehicle: 'v', now: at, readings: {
+        'HVBAT_CELL_V_MIN': _r('HVBAT_CELL_V_MIN', 'min', 3.2, 'volts?'),
+        'HVBAT_CELL_V_MAX': _r('HVBAT_CELL_V_MAX', 'max', 3.9, 'volts'),
+      });
+      expect(r.overall, OverallResult.notAssessed);
+      expect(check(r, 'cell_voltage_spread').reason,
+          NotAssessedReason.unconfirmed);
+      expect(r.unconfirmedMetrics, contains('cell_imbalance_volts'));
+    });
+
+    test('BMW v03 at rest, all in range: OK, with the four checks listed',
+        () {
+      final set = bundled('signalsets/BMW-330e-2018/v03.json');
+      final r = run(
+          set,
+          readAll(set, values: {
+            'HVBAT_SOH': 83,
+            'HVBAT_CELL_V_MIN': 3.900,
+            'HVBAT_CELL_V_MAX': 3.908,
+            'HVBAT_CELLTEMP_MIN': 22,
+            'HVBAT_CELLTEMP_MAX': 25,
+          }));
+      expect(r.overall, OverallResult.ok);
+      expect(r.overallLabel, 'OK');
+      expect(r.checks.map((c) => c.id), ids);
+      expect(r.checks.map((c) => c.status), everyElement(CheckStatus.passed));
+      expect(r.overallSummary, 'No concern in the 4 of 4 checks that ran.');
+      expect(r.warnings.single.code, 'OK');
+      expect(check(r, 'reported_soh').detail, contains('83.0 %'));
+      expect(check(r, 'module_defects').detail, contains('5 modules'));
+    });
+
+    test('BMW v03: a confirmed value out of range still warns', () {
+      final set = bundled('signalsets/BMW-330e-2018/v03.json');
+      final r = run(
+          set,
+          readAll(set, values: {
+            'HVBAT_SOH': 65,
+            'HVBAT_CELL_V_MIN': 3.900,
+            'HVBAT_CELL_V_MAX': 3.908,
+            'HVBAT_CELLTEMP_MIN': 22,
+            'HVBAT_CELLTEMP_MAX': 25,
+          }));
+      expect(r.overall, OverallResult.critical);
+      expect(r.overallLabel, 'Critical');
+      expect(check(r, 'reported_soh').status, CheckStatus.concern);
+      expect(check(r, 'reported_soh').severity, Severity.critical);
+      expect(r.warnings.single.code, 'SOH_CRITICAL');
+      expect(r.overallSummary, startsWith('1 of the 4 checks that ran'));
+    });
+
+    test('in the signal set but silent: not read, and not OK', () {
+      // The BMW's SME did not answer: only the J1979 values arrived.
+      final set = bundled('signalsets/BMW-330e-2018/v03.json');
+      final all = readAll(set);
+      final r = run(set, {'HVBAT_SOC_STD': all['HVBAT_SOC_STD']!});
+      expect(r.overall, OverallResult.notAssessed);
+      expect(r.checks.map((c) => c.reason),
+          everyElement(NotAssessedReason.notRead));
+    });
+
+    test('one check ran and passed: OK says how many ran', () {
+      final r = analyzer.analyze(vehicle: 'v', now: at, readings: {
+        'HVBAT_SOH': _r('HVBAT_SOH', 'SOH', 94, 'percent'),
+      });
+      expect(r.overall, OverallResult.ok);
+      expect(r.overallSummary, 'No concern in the 1 of 4 checks that ran.');
+    });
+
+    test('as of: the newest reading, in local time; JSON keeps old keys', () {
+      // Local wall-clock times, so the text does not depend on the zone the
+      // test runs in.
+      final newest = DateTime(2026, 12, 8, 14, 5, 30);
+      Reading at2(String id, double v, DateTime t) => Reading(
+          Signal(
+              id: id,
+              name: id,
+              fmt: const SignalFormat(len: 16, unit: 'percent')),
+          v,
+          t);
+      final r = analyzer.analyze(vehicle: 'v', now: at, readings: {
+        'HVBAT_SOH': at2('HVBAT_SOH', 94, newest),
+        'HVBAT_SOC': at2(
+            'HVBAT_SOC', 60, newest.subtract(const Duration(seconds: 20))),
+      });
+      expect(r.asOf, newest);
+      expect(r.asOfText, startsWith('2026-12-08 14:05 (UTC'));
+      expect(r.asOfText, isNot(contains('oldest')));
+
+      // A slow value read minutes earlier is said so.
+      final slow = analyzer.analyze(vehicle: 'v', now: at, readings: {
+        'HVBAT_SOH': at2('HVBAT_SOH', 94, newest),
+        'HVBAT_SOC': at2(
+            'HVBAT_SOC', 60, newest.subtract(const Duration(minutes: 7))),
+      });
+      expect(slow.asOfText,
+          contains('the oldest value was read 2026-12-08 13:58'));
+
+      final json = jsonDecode(r.toJsonString()) as Map<String, dynamic>;
+      expect(json['asOf'], newest.toUtc().toIso8601String());
+      expect(json['overall'], 'ok');
+      expect(json['overallSeverity'], 'ok');
+      expect((json['checks'] as List).map((c) => (c as Map)['id']), ids);
+      expect((json['checks'] as List).first, {
+        'id': 'reported_soh',
+        'title': 'State of health reported by the vehicle',
+        'status': 'passed',
+        'detail': 'Read 94.0 %, not below the 80 % limit used here.',
+      });
+      for (final key in [
+        'vehicle',
+        'generatedAt',
+        'readings',
+        'metrics',
+        'warnings',
+      ]) {
+        expect(json.containsKey(key), isTrue, reason: key);
+      }
+
+      final none = jsonDecode(analyzer
+          .analyze(vehicle: 'v', readings: {}, now: at)
+          .toJsonString()) as Map<String, dynamic>;
+      expect(none['overall'], 'notAssessed');
+      expect(none['overallSeverity'], 'notAssessed');
+      expect(((none['checks'] as List).first as Map)['reason'], 'notRead');
+    });
+
+    test('equivalent full cycles are labelled as computed', () {
+      final r = analyzer.analyze(
+          vehicle: 'v',
+          now: at,
+          ratedAh: 26,
+          readings: {
+            'HVBAT_AH_DISCHARGED': _r(
+                'HVBAT_AH_DISCHARGED', 'out', 33173.13, 'amp_hours?', 'health'),
+          });
+      expect(r.metricLabel('equivalent_full_cycles'),
+          'equivalent_full_cycles (computed by the app, unconfirmed)');
     });
   });
 
