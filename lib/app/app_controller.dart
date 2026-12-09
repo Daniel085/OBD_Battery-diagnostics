@@ -425,6 +425,12 @@ class AppController extends ChangeNotifier {
   bool _driveMode = false;
   bool get driveModeActive => _driveMode;
 
+  /// Counts drive-mode starts. A drive loop belongs to the start that
+  /// launched it and exits once a later start has taken over: leaving and
+  /// re-entering drive mode while a read was in flight used to leave the old
+  /// loop running beside the new one (19 → 77 reads/s after three toggles).
+  int _driveGeneration = 0;
+
   /// Floor on the fast-poll cycle time. Real adapters take 50-100+ ms per
   /// round trip anyway; this only stops the simulated source from spinning
   /// the loop at absurd rates.
@@ -498,7 +504,7 @@ class AppController extends ChangeNotifier {
     driveSession ??= DriveSession();
     _pollTimer?.cancel();
     _pollTimer = null;
-    unawaited(_driveLoop(client, currentCmd));
+    unawaited(_driveLoop(client, currentCmd, ++_driveGeneration));
     notifyListeners();
     return true;
   }
@@ -601,8 +607,15 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> _driveLoop(DiagnosticsClient client, Command currentCmd) async {
-    while (_driveMode && identical(_client, client)) {
+  Future<void> _driveLoop(
+      DiagnosticsClient client, Command currentCmd, int generation) async {
+    // Checked after every await: meanwhile drive mode may have been left,
+    // re-entered (a newer loop is running) or the connection replaced.
+    bool live() =>
+        _driveMode &&
+        generation == _driveGeneration &&
+        identical(_client, client);
+    while (live()) {
       final cycleStart = DateTime.now();
       if (_pollInFlight || adapterHeld) {
         // A normal poll is still draining, or a tool has the adapter; wait
@@ -613,6 +626,7 @@ class AppController extends ChangeNotifier {
       _pollInFlight = true;
       try {
         final readings = await client.read(currentCmd);
+        if (!live()) return;
         Reading? current;
         for (final r in readings) {
           latest[r.signal.id] = r;
@@ -630,9 +644,11 @@ class AppController extends ChangeNotifier {
           // Drive-mode samples also serve an active capacity test.
           _feedCapacityTest({'HVBAT_CURRENT': current});
         }
-        await _readDriveExtras(client);
+        await _readDriveExtras(client, live);
+        if (!live()) return;
         notifyListeners();
       } on CommandFailure catch (f) {
+        if (!live()) return;
         if (_linkLost) {
           _driveMode = false;
           client.fastTiming = false;
@@ -642,6 +658,7 @@ class AppController extends ChangeNotifier {
         // Transient (bus busy, adapter hiccup): back off briefly, keep going.
         await Future<void>.delayed(const Duration(milliseconds: 200));
       } catch (e) {
+        if (!live()) return;
         _driveMode = false;
         client.fastTiming = false;
         _fail(
@@ -662,7 +679,8 @@ class AppController extends ChangeNotifier {
 
   /// Read the extra drive-mode commands if their turn has come. A command
   /// that keeps failing is dropped; an adapter-level error propagates.
-  Future<void> _readDriveExtras(DiagnosticsClient client) async {
+  Future<void> _readDriveExtras(
+      DiagnosticsClient client, bool Function() live) async {
     final last = _lastDriveExtras;
     if (_driveExtras.isEmpty ||
         (last != null &&
@@ -670,13 +688,16 @@ class AppController extends ChangeNotifier {
       return;
     }
     for (final cmd in List.of(_driveExtras)) {
-      if (!_driveMode || !identical(_client, client)) break;
+      if (!live()) return;
       try {
-        for (final r in await client.read(cmd)) {
+        final readings = await client.read(cmd);
+        if (!live()) return;
+        for (final r in readings) {
           latest[r.signal.id] = r;
         }
         _driveExtraFailures.remove(cmd);
       } on CommandFailure {
+        if (!live()) return;
         final n = (_driveExtraFailures[cmd] ?? 0) + 1;
         _driveExtraFailures[cmd] = n;
         if (n >= _driveExtraMaxFailures) _driveExtras.remove(cmd);
