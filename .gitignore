@@ -17,3 +17,6 @@ pubspec.lock
 # Python (tools/)
 __pycache__/
 *.pyc
+
+# Claude Code agent worktrees (agent definitions in .claude/agents are tracked)
+.claude/worktrees/
