@@ -70,8 +70,9 @@ List<int> buildRequest(int service, List<int> payload) => [service, ...payload];
 ///  - J1979 0x01: identifierLength = 1 (the PID).
 ///  - 0x19 / 0x10: identifierLength = 1 (the sub-function).
 ///
-/// Throws [UdsNegativeResponse] on a 0x7F negative response, or [FormatException]
-/// if the message is malformed or the service echo doesn't match.
+/// Throws [UdsNegativeResponse] on a 0x7F negative response to
+/// [requestService], or [FormatException] if the message is malformed, the
+/// service echo doesn't match, or the negative response is for another service.
 UdsResponse parseResponse(
   List<int> message, {
   required int requestService,
@@ -85,6 +86,14 @@ UdsResponse parseResponse(
   if (message[0] == 0x7F) {
     if (message.length < 3) {
       throw const FormatException('Truncated UDS negative response');
+    }
+    // A rejection of some other request (a late answer, another tester's
+    // exchange) says nothing about this one.
+    if (message[1] != requestService) {
+      throw FormatException(
+        'Negative response is for service 0x${message[1].toRadixString(16)}, '
+        'not 0x${requestService.toRadixString(16)}',
+      );
     }
     throw UdsNegativeResponse(message[1], message[2]);
   }
