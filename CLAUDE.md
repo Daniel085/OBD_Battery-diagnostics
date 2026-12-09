@@ -48,7 +48,10 @@ The README status section lags. Current state is tracked in `docs/` and git log:
   0x60 driving, 0x46 parked, 0x64 with `443C`/`4441`), `4127` is live with
   the car on (32.75 = off), `4149` is neither a live nor a held pilot, `451D`
   reads 41 (not SOH; out of the SoH history), and J1979 answers on
-  `18DB33F1`, not `7DF`. Some of those went upstream under the old meanings.
+  `18DB33F1`, not `7DF`. Some of those went upstream under the old meanings;
+  the correction for `2429` and `434F` is OBDb/Cadillac-LYRIQ#37 (opened
+  2026-12-08, both hidden upstream once merged). `4127` and `4149` are still
+  described upstream as they looked before the drives.
   A locked phone suspends the app and stops the recording.
 - **Lyriq hard blocker:** ECU CB (Battery System Manager) answers J1979 but the
   central gateway **filters UDS requests to it**. This is proven on-vehicle and
