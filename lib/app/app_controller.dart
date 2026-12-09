@@ -208,7 +208,8 @@ class AppController extends ChangeNotifier {
   }
 
   /// True while connected to a simulated source (demo mode). Demo readings
-  /// are shown but never written to the SoH history.
+  /// are shown but never written to the SoH history, and a capacity test
+  /// run on them is kept apart from the real one (see [capacityTest]).
   bool get isDemo => _demo;
   bool _demo = false;
 
@@ -218,6 +219,7 @@ class AppController extends ChangeNotifier {
   void _beginConnection({required bool demo}) {
     unawaited(_endRecording());
     _demo = demo;
+    _demoCapacityTest = null; // a demo's test ends with that demo
     latest.clear();
     lastFailures.clear();
     driveSession = null;
@@ -325,7 +327,15 @@ class AppController extends ChangeNotifier {
 
   /// The running (or finished-but-not-dismissed) capacity test, if any. It
   /// survives disconnects and app restarts; polls feed it HVBAT_CURRENT.
-  CapacityTestSession? capacityTest;
+  ///
+  /// In demo mode this is the demo's own test instead: it lives in memory
+  /// only and ends with the demo. So simulated current never reaches a real
+  /// test, the store, the SoH history or a real session's report, and a real
+  /// test in progress is neither shown nor fed while a demo runs.
+  CapacityTestSession? get capacityTest =>
+      _demo ? _demoCapacityTest : _capacityTest;
+  CapacityTestSession? _capacityTest;
+  CapacityTestSession? _demoCapacityTest;
 
   DateTime? _lastCapacitySample;
   DateTime? _lastCapacitySave;
@@ -336,10 +346,15 @@ class AppController extends ChangeNotifier {
   static const _capacitySaveSpacing = Duration(seconds: 60);
 
   /// Reload a persisted session (call once at startup).
+  ///
+  /// A file without the vehicle it was run on is left alone and not used: it
+  /// was saved by a version that also saved demo tests, and nothing in it
+  /// tells a demo's result from a real one (team review 2026-12-01: a demo
+  /// result landed in the real car's SoH history and report).
   Future<void> restoreCapacityTest() async {
     final restored = await capacityStore?.load();
-    if (restored != null) {
-      capacityTest = restored;
+    if (restored != null && restored.vehicle != null) {
+      _capacityTest = restored;
       notifyListeners();
     }
   }
@@ -379,7 +394,14 @@ class AppController extends ChangeNotifier {
 
   void startCapacityTest() {
     if (!capacityTestAvailable) return;
-    capacityTest = CapacityTestSession(config: capacityConfig);
+    final test = CapacityTestSession(
+        config: capacityConfig,
+        vehicle: selectedVehicle?.id ?? _signalSet?.vehicle);
+    if (_demo) {
+      _demoCapacityTest = test;
+    } else {
+      _capacityTest = test;
+    }
     _lastCapacitySample = null;
     unawaited(_saveCapacityTest());
     notifyListeners();
@@ -401,14 +423,18 @@ class AppController extends ChangeNotifier {
   }
 
   void discardCapacityTest() {
-    capacityTest = null;
-    unawaited(capacityStore?.clear() ?? Future.value());
+    if (_demo) {
+      _demoCapacityTest = null; // the stored file is the real test's
+    } else {
+      _capacityTest = null;
+      unawaited(capacityStore?.clear() ?? Future.value());
+    }
     notifyListeners();
   }
 
   Future<void> _saveCapacityTest() async {
-    final t = capacityTest;
-    if (t == null) return;
+    final t = _capacityTest;
+    if (t == null || _demo) return; // a demo's test is never stored
     try {
       await capacityStore?.save(t);
     } catch (_) {
