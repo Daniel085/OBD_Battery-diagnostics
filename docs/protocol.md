@@ -27,14 +27,24 @@ raw frames ──▶ IsoTP reassemble ──▶ UDS parseResponse ──▶ Sign
  (CAN data)      (isotp.dart)          (uds.dart)            (formula.dart)
 ```
 
+0. **Reply address** (`framesFromEcu`): when the command names a `rax`, only
+   frames with that CAN id are used (11-bit `7EC`, 29-bit `18DAF117`; compared
+   as numbers). Under BMW extended addressing the first data byte must also be
+   the tester address, the low byte of `hdr` (`6F1` → `F1`). The adapter's
+   `AT CRA` filter normally leaves nothing else; this is the check for when it
+   does not. No frame left from that ECU is a failed read. Without a `rax`
+   every frame is used.
 1. **ISO-TP reassembly** (`reassemble` / `IsoTpReassembler`): turns one Single
    Frame, or a First Frame + Consecutive Frames, into one contiguous message.
    Handles 12-bit length, sequence checking, last-frame padding trim, and CAN-FD
    escape-length single frames. Addressing width (11/29-bit) does not change this
-   layer — it only changes the CAN id, which is the transport's concern.
+   layer — it only changes the CAN id, which is the transport's concern. A
+   frame shorter than the length it declares is a `FormatException`.
 2. **UDS parse** (`parseResponse`): 
    - Detects negative responses (`0x7F <svc> <nrc>`) and throws
      `UdsNegativeResponse` (with `isPending` for the `0x78` "response pending").
+     `<svc>` must be the requested service; a negative response for another
+     service is a `FormatException` (not this request's answer).
    - Verifies the positive-response service byte (`request | 0x40`).
    - Strips the echoed identifier (2 bytes for `0x22`, 1 for `0x01`) and returns
      the remaining **data payload**.
