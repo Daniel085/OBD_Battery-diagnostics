@@ -38,6 +38,9 @@ UNITS = {
     # unchanged: percent volts amps celsius hours rpm psi degrees kiloohms
 }
 OFF_ON = {"0": {"value": "Off"}, "1": {"value": "On"}}
+# The app is read-only: ReadDataByIdentifier, ReadDTCInformation, J1979
+# current data. A command with any other service is not imported.
+READ_SERVICES = ("22", "19", "01")
 
 
 def convert_fmt(fmt):
@@ -172,6 +175,9 @@ def main():
         if not covers_year(c, year) and not e.get("unconfirmed"):
             sys.exit(f"{e['obdb']} is filtered out for model year {year}")
         key = command_key(c)
+        if len(c["cmd"]) != 1 or key[2] not in READ_SERVICES:
+            sys.exit(f"{e['obdb']}: request {json.dumps(c['cmd'])} is not a read "
+                     f"({', '.join(READ_SERVICES)}); this app is read-only")
         cmd = by_key.get(key)
         if cmd is None:
             cmd = {"_source": f"{repo}: "}

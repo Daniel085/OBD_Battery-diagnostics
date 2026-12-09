@@ -44,21 +44,29 @@
         "properties": {
           "hdr": {
             "type": "string",
-            "description": "Request CAN id / tester address, hex. Sent to the adapter via 'AT SH'. E.g. '6F1' (BMW tester)."
+            "pattern": "^([0-9A-Fa-f]{3}|[0-9A-Fa-f]{8})$",
+            "description": "Request CAN id / tester address: 3 hex digits (11-bit) or 8 (29-bit). Sent to the adapter via 'AT SH'. E.g. '6F1' (BMW tester)."
           },
           "rax": {
             "type": "string",
-            "description": "Expected response CAN id, hex. Sent via 'AT CRA' to filter. E.g. '607' (BMW SME)."
+            "pattern": "^([0-9A-Fa-f]{3}|[0-9A-Fa-f]{8})$",
+            "description": "Expected response CAN id: 3 or 8 hex digits. Sent via 'AT CRA' to filter. E.g. '607' (BMW SME)."
           },
           "eax": {
             "type": "string",
-            "description": "Optional extended (target) address byte for BMW multi-ECU tester addressing, hex. E.g. '07' for the SME."
+            "pattern": "^[0-9A-Fa-f]{2}$",
+            "description": "Optional extended (target) address byte for BMW multi-ECU tester addressing, 2 hex digits. E.g. '07' for the SME."
           },
           "cmd": {
             "type": "object",
-            "description": "Single-entry map of {service: payloadHex}. '22' = UDS ReadDataByIdentifier (payload is the 2-byte DID). '01' = J1979 mode 01 (payload is the 1-byte PID). '19' = UDS ReadDTCInformation.",
+            "description": "Single-entry map of {service: payloadHex}. Read services only, the app refuses any other: '22' = UDS ReadDataByIdentifier (payload is the 2-byte DID). '01' = J1979 mode 01 (payload is the 1-byte PID). '19' = UDS ReadDTCInformation. The payload is whole hex bytes, at most 6.",
             "minProperties": 1,
-            "maxProperties": 1
+            "maxProperties": 1,
+            "propertyNames": { "enum": ["22", "19", "01"] },
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^([0-9A-Fa-f]{2}){0,6}$"
+            }
           },
           "fcm1": {
             "type": "boolean",

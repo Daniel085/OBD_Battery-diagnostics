@@ -19,6 +19,7 @@ import '../engine/signal_set.dart';
 import '../engine/soh_history.dart';
 import '../transport/data_source.dart';
 import '../transport/elm_ble_source.dart';
+import '../transport/read_only_guard.dart';
 import '../transport/recording_source.dart';
 import 'capacity_test_store.dart';
 import 'capture_store.dart';
@@ -69,12 +70,22 @@ class AppController extends ChangeNotifier {
   /// File name of the session recording in progress, if any.
   String? get recordingName => _recording?.name;
 
+  /// Put [source] behind the read-only guard: from here on only read
+  /// requests and harmless adapter commands reach it, whoever sends them
+  /// (poll loop, drive mode, terminal, DID scanner, signal check). A refused
+  /// command leaves a note in the session recording.
+  DataSource _readOnly(DataSource source) => ReadOnlyGuard(source,
+      onRefused: (refused) =>
+          captureNote('not sent (read-only rule): ${refused.command}'));
+
   /// Wrap [source] so that everything sent to the adapter and every reply
   /// goes into a capture file. Demo connections are not recorded. Recording
   /// is best-effort: if the file cannot be opened the session goes ahead.
+  /// The result is always behind the read-only guard ([_readOnly]), demo
+  /// and unrecorded sources included.
   Future<DataSource> _recorded(DataSource source, SignalSet set) async {
     final store = captureStore;
-    if (store == null || _demo) return source;
+    if (store == null || _demo) return _readOnly(source);
     try {
       final now = DateTime.now();
       final writer = await store
@@ -87,9 +98,9 @@ class AppController extends ChangeNotifier {
         ..line('# started: ${now.toIso8601String()}')
         ..line(Recording.formatNote);
       _recording = writer;
-      return RecordingSource(source, writer.line);
+      return _readOnly(RecordingSource(source, writer.line));
     } on Object {
-      return source;
+      return _readOnly(source);
     }
   }
 
@@ -712,10 +723,12 @@ class AppController extends ChangeNotifier {
   bool get isConnected => _source?.isConnected ?? false;
 
   /// The live transport (BLE or simulated, wrapped by the session recorder
-  /// when one is running), exposed for the RE scanner UI.
+  /// when one is running), exposed for the RE scanner UI. Always behind the
+  /// read-only guard: a send that is not a read throws [ReadOnlyViolation].
   DataSource? get activeSource => _source;
 
-  /// The BLE adapter behind [activeSource], for its own diagnostics.
+  /// The BLE adapter behind [activeSource], for its own diagnostics only.
+  /// Never send through it: that would bypass the read-only guard.
   ElmBleSource? get bleSource => _bleSource;
   ElmBleSource? _bleSource;
 
@@ -874,7 +887,7 @@ class AppController extends ChangeNotifier {
       );
       await source.connect();
       _bleSource = source;
-      _source = source;
+      _source = _readOnly(source);
 
       _signalSet = await repo.load(selectedVehicle!);
       _source = await _recorded(source, _signalSet!);
@@ -912,7 +925,7 @@ class AppController extends ChangeNotifier {
     try {
       _setPhase(ConnectionPhase.connecting);
       await source.connect();
-      _source = source;
+      _source = _readOnly(source);
       _signalSet = await repo.load(vehicle);
       _source = await _recorded(source, _signalSet!);
       _client = DiagnosticsClient(_source!, _signalSet!);

@@ -7,6 +7,7 @@ library;
 
 import 'dart:convert';
 
+import '../protocol/uds.dart';
 import 'formula.dart';
 
 export 'formula.dart' show SignalFormat;
@@ -59,6 +60,18 @@ class Signal {
       );
 }
 
+final _canIdHex = RegExp(r'^(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{8})$');
+final _hexByte = RegExp(r'^[0-9A-Fa-f]{2}$');
+final _hexBytes = RegExp(r'^(?:[0-9A-Fa-f]{2})*$');
+
+/// A CAN id as the adapter takes it (`hdr`, `rax`): 3 hex digits (11-bit) or
+/// 8 (29-bit), nothing else. These go into adapter commands as they are, so
+/// anything looser could carry a second command.
+bool isCanIdHex(String s) => _canIdHex.hasMatch(s);
+
+/// An extended-address byte (`eax`): exactly 2 hex digits.
+bool isAddressByteHex(String s) => _hexByte.hasMatch(s);
+
 class Command {
   /// Request CAN id / tester address (hex string, e.g. "6F1"). Sent via AT SH.
   final String? hdr;
@@ -99,12 +112,44 @@ class Command {
       throw const FormatException('cmd must have exactly one {service: payload} entry');
     }
     final entry = cmd.entries.first;
+    final service = entry.key;
+    final payload = entry.value as String? ?? '';
+    // Read-only: a signal set can ask for reads and nothing else.
+    if (!_hexByte.hasMatch(service) ||
+        !readServices.contains(int.parse(service, radix: 16))) {
+      throw FormatException('cmd service "$service" is not a read service '
+          '(22, 19 or 01); this app is read-only');
+    }
+    if (!_hexBytes.hasMatch(payload) || payload.length > 12) {
+      throw FormatException('cmd payload "$payload" must be whole hex bytes, '
+          'at most 6 (request "$service$payload")');
+    }
+    final hdr = j['hdr'] as String?;
+    final rax = j['rax'] as String?;
+    final eax = j['eax'] as String?;
+    for (final (key, value) in [('hdr', hdr), ('rax', rax)]) {
+      if (value != null && !isCanIdHex(value)) {
+        throw FormatException(
+            '$key "$value" must be 3 or 8 hex digits (request '
+            '"$service$payload")');
+      }
+    }
+    if (eax != null && !isAddressByteHex(eax)) {
+      throw FormatException(
+          'eax "$eax" must be 2 hex digits (request "$service$payload")');
+    }
+    if (eax != null && payload.length == 6) {
+      // See ReadOnlyGuard: under extended addressing the length byte of a
+      // 4-byte request can be read as service 04 by other control units.
+      throw FormatException('a 4-byte request cannot be sent with eax '
+          '(request "$service$payload")');
+    }
     return Command(
-      hdr: j['hdr'] as String?,
-      rax: j['rax'] as String?,
-      eax: j['eax'] as String?,
-      service: entry.key,
-      payload: (entry.value as String? ?? ''),
+      hdr: hdr,
+      rax: rax,
+      eax: eax,
+      service: service,
+      payload: payload,
       signals: (j['signals'] as List<dynamic>? ?? const [])
           .map((s) => Signal.fromJson(s as Map<String, dynamic>))
           .toList(growable: false),

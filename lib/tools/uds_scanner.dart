@@ -81,6 +81,26 @@ class UdsScanner {
     this.is29Bit = false,
   });
 
+  /// What is wrong with the addressing fields as typed (already trimmed),
+  /// in words for the user, or null when all three are usable. They go into
+  /// adapter commands as they are, so they must be plain hex of the right
+  /// length: [hdr] 3 or 8 digits, [rax] the same or empty, [eax] 2 digits or
+  /// empty. Check before anything is sent.
+  static String? addressingError({
+    required String hdr,
+    required String rax,
+    required String eax,
+  }) {
+    if (!isCanIdHex(hdr)) return 'Tester hdr must be 3 or 8 hex digits.';
+    if (rax.isNotEmpty && !isCanIdHex(rax)) {
+      return 'Resp filter must be 3 or 8 hex digits, or empty.';
+    }
+    if (eax.isNotEmpty && !isAddressByteHex(eax)) {
+      return 'Ext addr must be 2 hex digits, or empty.';
+    }
+    return null;
+  }
+
   /// Classify a single reassembled response message for request DID [did].
   static DidScanResult classify(int did, List<int>? message) {
     if (message == null || message.isEmpty) {
