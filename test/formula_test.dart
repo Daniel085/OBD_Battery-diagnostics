@@ -102,6 +102,20 @@ void main() {
       expect(f.labelFor(2), isNull);
       expect(const SignalFormat(len: 8).labelFor(0), isNull);
     });
+
+    test('only a value that is exactly a key has a name', () {
+      final f = SignalFormat.fromJson({
+        'len': 8,
+        'map': {'0': 'OK', '1': 'Fault'},
+      });
+      expect(f.labelFor(0.4), isNull);
+      expect(f.labelFor(0.5), isNull);
+      expect(f.labelFor(0.999), isNull);
+      expect(f.labelFor(-0.4), isNull);
+      expect(f.labelFor(1.0), 'Fault');
+      expect(f.labelFor(double.nan), isNull);
+      expect(f.labelFor(double.infinity), isNull);
+    });
   });
 
   group('SignalFormat.decode (scaling)', () {

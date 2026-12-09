@@ -90,8 +90,12 @@ class SignalFormat {
         },
       );
 
-  /// The name the signal set gives [value], or null when it has none.
-  String? labelFor(double value) => labels[value] ?? labels[value.round()];
+  /// The name the signal set gives [value], or null when it has none. Only a
+  /// whole number that is itself a key has a name: 0.4 is not "0".
+  String? labelFor(double value) =>
+      value.isFinite && value == value.truncateToDouble()
+          ? labels[value.toInt()]
+          : null;
 
   /// Extract the raw (unscaled) integer field from [payload].
   ///
