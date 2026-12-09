@@ -1,4 +1,5 @@
 import 'package:obd_battery_diagnostics/engine/formula.dart';
+import 'package:obd_battery_diagnostics/engine/signal_set.dart' show SignalSet;
 import 'package:test/test.dart';
 
 void main() {
@@ -85,6 +86,28 @@ void main() {
           () => SignalFormat.fromJson({'bix': 4, 'len': 12, 'le': true})
               .extractRaw([0, 0]),
           throwsA(anything));
+    });
+
+    test('a signal set with such a field fails to load', () {
+      // A FormatException from the loader itself, not the constructor's
+      // assert (which a release build does not have).
+      expect(() => SignalFormat.fromJson({'bix': 4, 'len': 16, 'le': true}),
+          throwsFormatException);
+      expect(() => SignalFormat.fromJson({'len': 12, 'le': true}),
+          throwsFormatException);
+      expect(
+          () => SignalFormat.fromJson({
+                'len': 16,
+                'sub': {'bix': 16, 'len': 12, 'le': true}
+              }),
+          throwsFormatException);
+      expect(
+          () => SignalSet.parse('''
+{"vehicle": "le-test", "protocol": {"canFormat": "11bit"}, "commands": [
+  {"hdr": "7E0", "rax": "7E8", "cmd": {"22": "DD73"},
+   "signals": [{"id": "X", "name": "x", "fmt": {"bix": 4, "len": 16, "le": true}}]}
+]}'''),
+          throwsFormatException);
     });
   });
 
