@@ -6,6 +6,8 @@ import 'package:obd_battery_diagnostics/app/signal_set_repository.dart';
 import 'package:obd_battery_diagnostics/engine/signal_set.dart';
 import 'package:obd_battery_diagnostics/transport/data_source.dart';
 
+import 'wait_until.dart';
+
 /// A source whose every response is delayed, so a poll cycle (6 sequential BMW
 /// reads) reliably outlasts a short poll interval — exercising the re-entrancy
 /// guard. It counts any moment two commands are in flight at once, exactly like
@@ -66,8 +68,10 @@ void main() {
     await controller.connectWithSource(source, bmw);
 
     // A full BMW poll (init + J1979 PIDs + SME mode switch + DIDs) is ~40
-    // commands * 15 ms, far longer than the 5 ms interval.
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    // commands * 15 ms, far longer than the 5 ms interval: the timer fires
+    // a hundred times and more before the first poll's values are in.
+    await waitUntil(() => controller.latest.containsKey('HVBAT_SOC'),
+        what: 'the first full poll to finish');
     await controller.disconnect();
 
     expect(source.concurrentViolations, 0,
@@ -107,7 +111,8 @@ void main() {
 
     // The poll comes back and does not trust the header the tool left: it
     // sets addressing and header again before its next request.
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    await waitUntil(() => source.sent.sublist(to).contains('22DDBC'),
+        what: 'the poll to read the SOC again');
     await controller.disconnect();
     final after = source.sent.sublist(to);
     expect(after, contains('22DDBC'));

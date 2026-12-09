@@ -5,6 +5,8 @@ import 'package:obd_battery_diagnostics/app/signal_set_repository.dart';
 import 'package:obd_battery_diagnostics/engine/signal_set.dart';
 import 'package:obd_battery_diagnostics/transport/simulated_source.dart';
 
+import 'wait_until.dart';
+
 class _Repo implements SignalSetRepository {
   final SignalSet set; _Repo(this.set);
   @override Future<SignalSet> load(VehicleEntry e) async => set;
@@ -21,7 +23,8 @@ void main() {
     await c.connectWithSource(SimulatedLyriqSource(), lyriq);
     expect(c.startDriveRecording(), isTrue);
     expect(c.isRecordingDrive, isTrue);
-    await Future<void>.delayed(const Duration(milliseconds: 500));
+    await waitUntil(() => c.driveRecord!.ticks.length > 3,
+        what: 'four recorded drive ticks');
     c.finishDriveRecording();
     final rec = c.driveRecord!;
     expect(rec.ticks.length, greaterThan(3));

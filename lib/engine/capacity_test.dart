@@ -158,9 +158,15 @@ class CapacityTestSession {
 
   final List<CurrentSample> samples = [];
 
+  /// The vehicle the test was started on (the app's vehicle id). Null in a
+  /// session saved before the app noted it: nothing says which car that one
+  /// was run on, or whether it was the demo.
+  final String? vehicle;
+
   CapacityTestSession({
     CapacityTestConfig? config,
     DateTime? startedAt,
+    this.vehicle,
   })  : config = config ?? const CapacityTestConfig(),
         startedAt = startedAt ?? DateTime.now();
 
@@ -311,6 +317,7 @@ class CapacityTestSession {
 
   Map<String, dynamic> toJson() => {
         'config': config.toJson(),
+        'vehicle': vehicle,
         'startedAt': startedAt.toUtc().toIso8601String(),
         'finishedAt': finishedAt?.toUtc().toIso8601String(),
         'socStartPct': socStartPct,
@@ -322,6 +329,7 @@ class CapacityTestSession {
     final s = CapacityTestSession(
       config: CapacityTestConfig.fromJson(j['config'] as Map<String, dynamic>),
       startedAt: DateTime.parse(j['startedAt'] as String),
+      vehicle: j['vehicle'] as String?,
     );
     final fin = j['finishedAt'] as String?;
     if (fin != null) s.finishedAt = DateTime.parse(fin);

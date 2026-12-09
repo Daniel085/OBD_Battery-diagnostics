@@ -219,7 +219,8 @@ class AppController extends ChangeNotifier {
   }
 
   /// True while connected to a simulated source (demo mode). Demo readings
-  /// are shown but never written to the SoH history.
+  /// are shown but never written to the SoH history, and a capacity test
+  /// run on them is kept apart from the real one (see [capacityTest]).
   bool get isDemo => _demo;
   bool _demo = false;
 
@@ -229,6 +230,7 @@ class AppController extends ChangeNotifier {
   void _beginConnection({required bool demo}) {
     unawaited(_endRecording());
     _demo = demo;
+    _demoCapacityTest = null; // a demo's test ends with that demo
     latest.clear();
     lastFailures.clear();
     driveSession = null;
@@ -336,7 +338,15 @@ class AppController extends ChangeNotifier {
 
   /// The running (or finished-but-not-dismissed) capacity test, if any. It
   /// survives disconnects and app restarts; polls feed it HVBAT_CURRENT.
-  CapacityTestSession? capacityTest;
+  ///
+  /// In demo mode this is the demo's own test instead: it lives in memory
+  /// only and ends with the demo. So simulated current never reaches a real
+  /// test, the store, the SoH history or a real session's report, and a real
+  /// test in progress is neither shown nor fed while a demo runs.
+  CapacityTestSession? get capacityTest =>
+      _demo ? _demoCapacityTest : _capacityTest;
+  CapacityTestSession? _capacityTest;
+  CapacityTestSession? _demoCapacityTest;
 
   DateTime? _lastCapacitySample;
   DateTime? _lastCapacitySave;
@@ -347,10 +357,15 @@ class AppController extends ChangeNotifier {
   static const _capacitySaveSpacing = Duration(seconds: 60);
 
   /// Reload a persisted session (call once at startup).
+  ///
+  /// A file without the vehicle it was run on is left alone and not used: it
+  /// was saved by a version that also saved demo tests, and nothing in it
+  /// tells a demo's result from a real one (team review 2026-12-01: a demo
+  /// result landed in the real car's SoH history and report).
   Future<void> restoreCapacityTest() async {
     final restored = await capacityStore?.load();
-    if (restored != null) {
-      capacityTest = restored;
+    if (restored != null && restored.vehicle != null) {
+      _capacityTest = restored;
       notifyListeners();
     }
   }
@@ -384,13 +399,21 @@ class AppController extends ChangeNotifier {
   }
 
   /// False for a vehicle whose signal set lacks the pack data the capacity
-  /// test grades against (it would otherwise grade against another car's).
-  bool get capacityTestAvailable =>
-      _signalSet == null || capacityConfig != null;
+  /// test grades against, and with no vehicle loaded at all: the test would
+  /// otherwise grade against the engine's built-in defaults, another car's.
+  bool get capacityTestAvailable => capacityConfig != null;
 
   void startCapacityTest() {
-    if (!capacityTestAvailable) return;
-    capacityTest = CapacityTestSession(config: capacityConfig);
+    final config = capacityConfig;
+    if (config == null) return;
+    final test = CapacityTestSession(
+        config: config,
+        vehicle: selectedVehicle?.id ?? _signalSet?.vehicle);
+    if (_demo) {
+      _demoCapacityTest = test;
+    } else {
+      _capacityTest = test;
+    }
     _lastCapacitySample = null;
     unawaited(_saveCapacityTest());
     notifyListeners();
@@ -412,14 +435,18 @@ class AppController extends ChangeNotifier {
   }
 
   void discardCapacityTest() {
-    capacityTest = null;
-    unawaited(capacityStore?.clear() ?? Future.value());
+    if (_demo) {
+      _demoCapacityTest = null; // the stored file is the real test's
+    } else {
+      _capacityTest = null;
+      unawaited(capacityStore?.clear() ?? Future.value());
+    }
     notifyListeners();
   }
 
   Future<void> _saveCapacityTest() async {
-    final t = capacityTest;
-    if (t == null) return;
+    final t = _capacityTest;
+    if (t == null || _demo) return; // a demo's test is never stored
     try {
       await capacityStore?.save(t);
     } catch (_) {
@@ -435,6 +462,16 @@ class AppController extends ChangeNotifier {
 
   bool _driveMode = false;
   bool get driveModeActive => _driveMode;
+
+  /// Counts drive-mode starts. A drive loop belongs to the start that
+  /// launched it and exits once a later start has taken over: leaving and
+  /// re-entering drive mode while a read was in flight used to leave the old
+  /// loop running beside the new one (19 → 77 reads/s after three toggles).
+  int _driveGeneration = 0;
+
+  /// Drive mode was ended by a failed connection, not by the user leaving
+  /// it (the drive screen is still open): [reconnect] goes back into it.
+  bool _driveInterrupted = false;
 
   /// Floor on the fast-poll cycle time. Real adapters take 50-100+ ms per
   /// round trip anyway; this only stops the simulated source from spinning
@@ -503,13 +540,14 @@ class AppController extends ChangeNotifier {
     _lastDriveExtras = DateTime.now();
 
     _driveMode = true;
+    _driveInterrupted = false;
     captureNote('drive mode on');
     // One signal polled in a loop: use the shortest reply wait that works.
     client.fastTiming = true;
     driveSession ??= DriveSession();
     _pollTimer?.cancel();
     _pollTimer = null;
-    unawaited(_driveLoop(client, currentCmd));
+    unawaited(_driveLoop(client, currentCmd, ++_driveGeneration));
     notifyListeners();
     return true;
   }
@@ -517,6 +555,7 @@ class AppController extends ChangeNotifier {
   /// Leave drive mode and resume the normal all-signals poll (if still
   /// connected). The session object stays for review.
   void stopDriveMode() {
+    _driveInterrupted = false;
     if (!_driveMode) return;
     _driveMode = false;
     captureNote('drive mode off');
@@ -579,12 +618,9 @@ class AppController extends ChangeNotifier {
     if (rec == null || rec.finished) return;
     // Read whatever context signals the latest snapshot happens to hold; the
     // drive profile prioritises current, so temp/volts may be stale but are
-    // still useful. tempC uses the confirmed-live pack temp (40E5), not 4127
-    // or 434F (meaning unknown, see docs/lyriq-re-log.md 2026-11-28).
+    // still useful.
     final volts = packVolts?.volts;
-    final temp = latest['HVBAT_TEMP_3']?.value ??
-        latest['HVBAT_TEMP_MAIN']?.value ??
-        latest['HVBAT_CELLTEMP_MAX']?.value;
+    final temp = _packTempC;
     final speed = latest['VEHICLE_SPEED']?.value;
     rec.add(DriveTick(
       t: current.timestamp,
@@ -602,6 +638,27 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// One battery temperature (°C) to stand for the pack in a drive record:
+  /// the warmest cell where the vehicle has the cell-temperature triple,
+  /// else the warmest of its other HV-battery temperature signals. Found by
+  /// the canonical id and by the signal set's own group and unit, never by
+  /// one vehicle's ids. A value whose unit is not a confirmed `celsius` is
+  /// left out: the drive report has no way to mark it as unconfirmed.
+  double? get _packTempC {
+    final cell = latest['HVBAT_CELLTEMP_MAX'];
+    if (cell != null && cell.unit == 'celsius') return cell.value;
+    double? warmest;
+    for (final r in latest.values) {
+      if (r.signal.id.startsWith('HVBAT_') &&
+          r.signal.group == 'temperature' &&
+          r.unit == 'celsius' &&
+          (warmest == null || r.value > warmest)) {
+        warmest = r.value;
+      }
+    }
+    return warmest;
+  }
+
   Future<void> _saveDriveRecord() async {
     final rec = driveRecord;
     if (rec == null) return;
@@ -612,9 +669,15 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> _driveLoop(DiagnosticsClient client, Command currentCmd) async {
-    while (_driveMode && identical(_client, client)) {
-      final cycleStart = DateTime.now();
+  Future<void> _driveLoop(
+      DiagnosticsClient client, Command currentCmd, int generation) async {
+    // Checked after every await: meanwhile drive mode may have been left,
+    // re-entered (a newer loop is running) or the connection replaced.
+    bool live() =>
+        _driveMode &&
+        generation == _driveGeneration &&
+        identical(_client, client);
+    while (live()) {
       if (_pollInFlight || adapterHeld) {
         // A normal poll is still draining, or a tool has the adapter; wait
         // rather than overlap commands.
@@ -622,8 +685,12 @@ class AppController extends ChangeNotifier {
         continue;
       }
       _pollInFlight = true;
+      // A cycle lasts at least the floor, however fast the reply came. A
+      // timer rather than a clock reading, so a test's fake clock rules it.
+      final floor = Future<void>.delayed(_drivePollFloor);
       try {
         final readings = await client.read(currentCmd);
+        if (!live()) return;
         Reading? current;
         for (final r in readings) {
           latest[r.signal.id] = r;
@@ -641,11 +708,14 @@ class AppController extends ChangeNotifier {
           // Drive-mode samples also serve an active capacity test.
           _feedCapacityTest({'HVBAT_CURRENT': current});
         }
-        await _readDriveExtras(client);
+        await _readDriveExtras(client, live);
+        if (!live()) return;
         notifyListeners();
       } on CommandFailure catch (f) {
+        if (!live()) return;
         if (_linkLost) {
           _driveMode = false;
+          _driveInterrupted = true;
           client.fastTiming = false;
           _linkDropped(details: '$f');
           return;
@@ -653,7 +723,9 @@ class AppController extends ChangeNotifier {
         // Transient (bus busy, adapter hiccup): back off briefly, keep going.
         await Future<void>.delayed(const Duration(milliseconds: 200));
       } catch (e) {
+        if (!live()) return;
         _driveMode = false;
+        _driveInterrupted = true;
         client.fastTiming = false;
         _fail(
           'Lost contact with the adapter during drive mode — reconnect and '
@@ -664,16 +736,14 @@ class AppController extends ChangeNotifier {
       } finally {
         _pollInFlight = false;
       }
-      final elapsed = DateTime.now().difference(cycleStart);
-      if (elapsed < _drivePollFloor) {
-        await Future<void>.delayed(_drivePollFloor - elapsed);
-      }
+      await floor;
     }
   }
 
   /// Read the extra drive-mode commands if their turn has come. A command
   /// that keeps failing is dropped; an adapter-level error propagates.
-  Future<void> _readDriveExtras(DiagnosticsClient client) async {
+  Future<void> _readDriveExtras(
+      DiagnosticsClient client, bool Function() live) async {
     final last = _lastDriveExtras;
     if (_driveExtras.isEmpty ||
         (last != null &&
@@ -681,13 +751,16 @@ class AppController extends ChangeNotifier {
       return;
     }
     for (final cmd in List.of(_driveExtras)) {
-      if (!_driveMode || !identical(_client, client)) break;
+      if (!live()) return;
       try {
-        for (final r in await client.read(cmd)) {
+        final readings = await client.read(cmd);
+        if (!live()) return;
+        for (final r in readings) {
           latest[r.signal.id] = r;
         }
         _driveExtraFailures.remove(cmd);
       } on CommandFailure {
+        if (!live()) return;
         final n = (_driveExtraFailures[cmd] ?? 0) + 1;
         _driveExtraFailures[cmd] = n;
         if (n >= _driveExtraMaxFailures) _driveExtras.remove(cmd);
@@ -999,6 +1072,7 @@ class AppController extends ChangeNotifier {
   Future<void> reconnect() async {
     final again = _reconnect;
     if (again == null) return;
+    _driveInterrupted = _driveInterrupted || _driveMode;
     _driveMode = false;
     _pollTimer?.cancel();
     _pollTimer = null;
@@ -1008,6 +1082,12 @@ class AppController extends ChangeNotifier {
       // The old link is already gone; nothing to close.
     }
     await again();
+    // Reconnected from the drive screen: back to the power feed. Without
+    // this the screen waited for samples that normal polling never sends.
+    // (Leaving the screen meanwhile clears the flag, see [stopDriveMode].)
+    if (_driveInterrupted && phase == ConnectionPhase.polling) {
+      startDriveMode();
+    }
   }
 
   /// When the newest value on screen was read; null with nothing read. After
@@ -1023,6 +1103,7 @@ class AppController extends ChangeNotifier {
   Future<void> disconnect() async {
     _reconnect = null;
     _driveMode = false;
+    _driveInterrupted = false;
     _pollTimer?.cancel();
     _pollTimer = null;
     await _source?.disconnect();
