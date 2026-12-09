@@ -85,9 +85,20 @@ class _ScannerScreenState extends State<ScannerScreen> {
       setState(() => _error = 'Connect an adapter (or demo) first.');
       return;
     }
+    // Everything typed is checked before the adapter is touched: the
+    // addressing fields go into adapter commands as they are.
+    final hdr = _hdr.text.trim();
+    final rax = _rax.text.trim();
+    final eax = _eax.text.trim();
+    final addressing = UdsScanner.addressingError(hdr: hdr, rax: rax, eax: eax);
+    if (addressing != null) {
+      setState(() => _error = addressing);
+      return;
+    }
     final start = int.tryParse(_start.text.trim(), radix: 16);
     final end = int.tryParse(_end.text.trim(), radix: 16);
-    if (start == null || end == null || start > end) {
+    if (start == null || end == null || start < 0 || end > 0xFFFF ||
+        start > end) {
       setState(() => _error = 'Invalid DID range.');
       return;
     }
@@ -108,17 +119,18 @@ class _ScannerScreenState extends State<ScannerScreen> {
         'ext ${_eax.text} range ${_start.text}-${_end.text}');
     // The addressing as it is now: the fields can be edited during a sweep.
     final header = _csvHeader();
-    await c.holdAdapter();
     final scanner = UdsScanner(
       source: source,
-      requestHeader: _hdr.text.trim(),
-      responseFilter: _rax.text.trim().isEmpty ? null : _rax.text.trim(),
-      extendedAddress:
-          _eax.text.trim().isEmpty ? null : int.parse(_eax.text.trim(), radix: 16),
+      requestHeader: hdr,
+      responseFilter: rax.isEmpty ? null : rax,
+      extendedAddress: eax.isEmpty ? null : int.parse(eax, radix: 16),
       is29Bit: _is29,
     );
 
+    // Held inside the try: whatever goes wrong from here on, the finally
+    // gives the adapter back and the dashboard's reads resume.
     try {
+      await c.holdAdapter();
       await scanner.sweep(
         startDid: start,
         endDid: end,
