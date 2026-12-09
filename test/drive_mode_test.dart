@@ -241,8 +241,10 @@ void main() {
     controller.dispose();
   });
 
-  // Runs on the test binding's fake clock (`tester.pump` moves it), so the
-  // counts below are requests per simulated second, not a wall-clock rate.
+  // Runs on the test binding's fake clock (`tester.pump` moves it): the
+  // simulator answers at once and the loop's 50 ms floor is a timer, so the
+  // counts below are requests per simulated second and do not depend on how
+  // fast the machine is.
   testWidgets('leaving and re-entering drive mode mid-read leaves one loop',
       (tester) async {
     final set = SignalSet.parse(
@@ -267,7 +269,7 @@ void main() {
     expect(controller.startDriveMode(), isTrue);
     final single = await requestsInOneSecond();
     // One loop with a 50 ms floor per cycle.
-    expect(single, inInclusiveRange(15, 25));
+    expect(single, inInclusiveRange(19, 21));
 
     // The QA probe: three times out of drive mode and back in, each time
     // with a pack-current read still waiting for its reply.
@@ -284,14 +286,14 @@ void main() {
     // Before the fix each loop outlived its stop and ran beside the newer
     // ones: four loops here, four times the requests.
     final after = await requestsInOneSecond();
-    expect(after, inInclusiveRange(single - 2, single + 2),
+    expect(after, inInclusiveRange(single - 1, single + 1),
         reason: 'more than one drive loop is running');
 
     // The same for a toggle between two reads (the loop asleep, not reading).
     controller.stopDriveMode();
     expect(controller.startDriveMode(), isTrue);
     expect(await requestsInOneSecond(),
-        inInclusiveRange(single - 2, single + 2));
+        inInclusiveRange(single - 1, single + 1));
 
     // Stopped means stopped: no loop is left to send anything.
     controller.stopDriveMode();

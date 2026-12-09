@@ -667,7 +667,6 @@ class AppController extends ChangeNotifier {
         generation == _driveGeneration &&
         identical(_client, client);
     while (live()) {
-      final cycleStart = DateTime.now();
       if (_pollInFlight || adapterHeld) {
         // A normal poll is still draining, or a tool has the adapter; wait
         // rather than overlap commands.
@@ -675,6 +674,9 @@ class AppController extends ChangeNotifier {
         continue;
       }
       _pollInFlight = true;
+      // A cycle lasts at least the floor, however fast the reply came. A
+      // timer rather than a clock reading, so a test's fake clock rules it.
+      final floor = Future<void>.delayed(_drivePollFloor);
       try {
         final readings = await client.read(currentCmd);
         if (!live()) return;
@@ -723,10 +725,7 @@ class AppController extends ChangeNotifier {
       } finally {
         _pollInFlight = false;
       }
-      final elapsed = DateTime.now().difference(cycleStart);
-      if (elapsed < _drivePollFloor) {
-        await Future<void>.delayed(_drivePollFloor - elapsed);
-      }
+      await floor;
     }
   }
 
