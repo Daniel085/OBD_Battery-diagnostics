@@ -167,6 +167,46 @@ class ElmFrame {
   const ElmFrame({required this.canId, required this.data});
 }
 
+/// The frames of one reply that came from the ECU the request was for.
+///
+/// The adapter's receive filter (ATCRA) normally leaves only that ECU's
+/// frames. When it does not (a clone that ignored the filter, a second ECU
+/// answering a functional request), other ids sit in the same reply, and
+/// reassembling them together decodes another ECU's bytes as this command's
+/// signals.
+///
+/// [rax] is the response CAN id the command names (hex, 11- or 29-bit). A
+/// frame is kept when its id is the same number. Under extended addressing
+/// pass [addressByte], the tester's own address (see [testerAddressOf]): the
+/// frame's first data byte must then equal it as well.
+///
+/// With no [rax], or one that is not a plain hex id, every frame is kept:
+/// several ECUs may answer a functional request and nothing says which one
+/// was meant.
+List<ElmFrame> framesFromEcu(List<ElmFrame> frames,
+    {String? rax, int? addressByte}) {
+  final want = _canIdValue(rax);
+  if (want == null) return frames;
+  return [
+    for (final f in frames)
+      if (_canIdValue(f.canId) == want &&
+          (addressByte == null ||
+              (f.data.isNotEmpty && f.data.first == addressByte)))
+        f,
+  ];
+}
+
+/// The address a reply under extended addressing is sent to: the low byte of
+/// the request id (`6F1` -> 0xF1). Null when [hdr] is missing or not hex.
+int? testerAddressOf(String? hdr) {
+  final id = _canIdValue(hdr);
+  return id == null ? null : id & 0xFF;
+}
+
+int? _canIdValue(String? hex) => hex == null
+    ? null
+    : int.tryParse(hex.replaceAll(RegExp(r'\s'), ''), radix: 16);
+
 /// Parse the raw text the ELM327 returned for a single request into CAN frames.
 ///
 /// With headers on (ATH1) and spaces off (ATS0), each response line looks like
