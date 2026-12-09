@@ -127,7 +127,11 @@ class UdsScanner {
 
     List<int>? message;
     try {
-      final frames = parseFrames(raw, is29Bit: is29Bit);
+      // Another ECU's frames are not this ECU's answer.
+      final frames = framesFromEcu(parseFrames(raw, is29Bit: is29Bit),
+          rax: responseFilter,
+          addressByte:
+              extendedAddress == null ? null : testerAddressOf(requestHeader));
       if (frames.isEmpty) return DidScanResult(did, DidStatus.noData);
       message = reassemble(responseDataFields(frames,
           extendedAddressing: extendedAddress != null));

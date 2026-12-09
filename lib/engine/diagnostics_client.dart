@@ -120,13 +120,24 @@ class DiagnosticsClient {
       final line = requestLine(command.requestBytes());
       final raw = await source.send(line);
 
-      final frames = parseFrames(raw, is29Bit: _is29Bit);
-      if (frames.isEmpty) {
+      final all = parseFrames(raw, is29Bit: _is29Bit);
+      if (all.isEmpty) {
         throw const FormatException('No CAN frames in response');
       }
 
-      // Reassemble ISO-TP from the data fields (the adapter's receive filter
-      // already limited them to the response id).
+      // Only the frames of the ECU this command asks. The adapter's receive
+      // filter should have left nothing else, but a second ECU's frames in
+      // the same reply would otherwise be decoded as this command's signals.
+      final frames = framesFromEcu(all,
+          rax: command.rax,
+          addressByte:
+              command.eax == null ? null : testerAddressOf(command.hdr));
+      if (frames.isEmpty) {
+        throw FormatException('No reply from ${command.rax}: the frames are '
+            'from ${all.map((f) => f.canId).toSet().join(', ')}');
+      }
+
+      // Reassemble ISO-TP from the data fields.
       final message = reassemble(responseDataFields(frames,
           extendedAddressing: command.eax != null));
 
